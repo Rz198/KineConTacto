@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens de diseño de KineConTacto.
+ * Paleta base definida en el documento de requerimientos (verdes y verdes azulados).
+ * Los tonos marcados "derivado" se calcularon para estados hover/borde y para
+ * cumplir contraste WCAG AA (≥ 4.5:1) en texto pequeño.
+ *
+ * Para cambiar la identidad visual basta con editar este bloque.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Verde azulado */
+  --color-brand-600: #147d7a; /* principal (texto blanco: 4.9:1) */
+  --color-brand-700: #106b69; /* derivado: hover */
+  --color-brand-800: #0c5654; /* derivado: pressed */
+  --color-brand-900: #0f4c5c; /* profundo: títulos y paneles oscuros */
+
+  /* Verde */
+  --color-leaf-50: #e8f5ee; /* derivado: fondo de éxito */
+  --color-leaf-300: #7fc8a9; /* verde claro */
+  --color-leaf-600: #2e8b57; /* verde principal (acentos, no texto pequeño) */
+  --color-leaf-700: #23704a; /* derivado: texto de éxito (6:1) */
+
+  /* Fondos y bordes */
+  --color-mint-50: #eaf6f2; /* verde muy claro / fondo suave */
+  --color-mint-100: #d6ece4; /* derivado: hover de fondos suaves */
+  --color-canvas: #f4faf8; /* derivado: fondo general de la app */
+  --color-line: #d3e4de; /* derivado: bordes */
+
+  /* Texto */
+  --color-ink: #1b2b2a; /* derivado: texto principal */
+  --color-ink-soft: #4a5a58; /* gris neutro para texto secundario (7:1) */
+  --color-placeholder: #5e6e6c; /* derivado */
+
+  /* Advertencia (amarillo suave) */
+  --color-warn-50: #fff6dc;
+  --color-warn-300: #f4c95d;
+  --color-warn-800: #6b4e00; /* texto sobre warn-50 (7:1) */
+
+  /* Error / alerta crítica (rojo suave) */
+  --color-danger-50: #fdeceb;
+  --color-danger-500: #d9534f;
+  --color-danger-700: #b3302c; /* texto y botones (≥ 5:1 sobre blanco) */
+  --color-danger-800: #8f2622;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Foco siempre visible para navegación por teclado */
+  :focus-visible {
+    outline: 3px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--color-placeholder);
+    opacity: 1;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
