@@ -8,6 +8,7 @@ import { PasswordField } from '@/components/ui/PasswordField'
 import { TextField } from '@/components/ui/TextField'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/lib/cn'
+import { env } from '@/lib/env'
 import { paths, resolveDestination } from '@/routes/paths'
 import { login } from '@/services/authService'
 import { ApiError } from '@/services/http'
@@ -111,13 +112,37 @@ export function LoginPage() {
       ? loginMutation.error.message
       : 'No pudimos iniciar sesión. Inténtalo de nuevo en unos minutos.'
 
+  function selectRole(role: Role) {
+    setSelectedRole(role)
+    setErrors({})
+    loginMutation.reset()
+    // Modo demostración (datos simulados): al elegir un perfil se rellenan solos los datos de su cuenta de prueba.
+    // Con la API real no existe: las cuentas ficticias ni siquiera se cargan.
+    if (env.useMocks) {
+      void import('@/services/mock/accounts').then(({ mockAccounts }) => {
+        const demoAccount = mockAccounts.find((account) => account.role === role)
+        if (!demoAccount) return
+        setEmail(demoAccount.email)
+        setPassword(demoAccount.password)
+      })
+    }
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (isLocked || loginMutation.isPending) return
+
+    // Modo demostración (datos simulados): con los campos vacíos (por ejemplo, si se borraron) se entra con la cuenta de prueba.
+    if (env.useMocks && !email.trim() && !password) {
+      setErrors({})
+      loginMutation.mutate({ role: selectedRole, demo: true })
+      return
+    }
+
     const found = validateLogin(email, password)
     setErrors(found)
     if (found.email || found.password) return
-    loginMutation.mutate({ email: email.trim(), password })
+    loginMutation.mutate({ role: selectedRole, email: email.trim(), password })
   }
 
   const heading = selectedRole === 'paciente' ? 'Ingresa a tu rehabilitación' : 'Ingresa a tu portal clínico'
@@ -154,7 +179,9 @@ export function LoginPage() {
                   name="role"
                   value={option.value}
                   checked={checked}
-                  onChange={() => setSelectedRole(option.value)}
+                  onChange={() => selectRole(option.value)}
+                  // Tocar de nuevo el perfil ya elegido no dispara onChange: también rellena y limpia los errores.
+                  onClick={() => selectRole(option.value)}
                   className="sr-only"
                 />
                 <span className="flex items-center justify-between">
@@ -212,6 +239,13 @@ export function LoginPage() {
           {loginMutation.isPending ? 'Ingresando…' : 'Iniciar sesión'}
         </Button>
       </div>
+
+      {env.useMocks && (
+        <p className="mt-5 rounded-xl bg-mint-50 px-4 py-3 text-xs leading-relaxed text-brand-900">
+          <strong>Modo demostración:</strong> al elegir tu perfil se rellenan solos los datos de la cuenta de prueba;
+          solo presiona <em>Iniciar sesión</em>.
+        </p>
+      )}
 
       <p className="mt-7 text-xs leading-relaxed text-ink-soft">
         KineConTacto es un complemento de seguimiento y no reemplaza la atención médica ni de urgencia.

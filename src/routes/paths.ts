@@ -25,9 +25,10 @@ export const paths = {
     alertas: '/kinesiologo/alertas',
     /** Detalle de una alerta, con su registro de acciones. */
     alerta: (alertId: string) => `/kinesiologo/alertas/${alertId}`,
-    informes: '/kinesiologo/informes',
     soporte: '/kinesiologo/soporte',
-    suscripcion: '/kinesiologo/suscripcion',
+    soporteNuevo: '/kinesiologo/soporte/nuevo',
+    /** Detalle de un ticket de soporte. */
+    ticket: (ticketId: string) => `/kinesiologo/soporte/${ticketId}`,
   },
 
   paciente: {
@@ -40,6 +41,8 @@ export const paths = {
     chat: '/paciente/chat',
     notificaciones: '/paciente/notificaciones',
     soporte: '/paciente/soporte',
+    soporteNuevo: '/paciente/soporte/nuevo',
+    ticket: (ticketId: string) => `/paciente/soporte/${ticketId}`,
     cuenta: '/paciente/cuenta',
   },
 } as const

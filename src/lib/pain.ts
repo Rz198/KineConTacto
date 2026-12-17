@@ -9,7 +9,7 @@ export interface PainLevel {
 }
 
 /**
- * Desde este dolor (NRS 0–10) un reporte del paciente se trata como «dolor alto» y genera una alerta destacada.
+ * Desde este dolor (EVA 0–10) un reporte del paciente se trata como «dolor alto» y genera una alerta destacada.
  * CRITERIO PROVISORIO: lo define la institución con su equipo clínico.
  */
 export const HIGH_PAIN_FROM = 7
@@ -19,6 +19,17 @@ export const CRITICAL_PAIN_FROM = 9
 
 /** Escala numérica usada por la aplicación (0 a PAIN_SCALE_MAX). */
 export const PAIN_SCALE_MAX = 10
+
+/**
+ * Con este dolor al comenzar el día (el máximo de la escala) los ejercicios de hoy quedan bloqueados.
+ * CRITERIO PROVISORIO: lo confirma el área clínica.
+ */
+export const BLOCK_ROUTINE_FROM = PAIN_SCALE_MAX
+
+/** true si, con el dolor marcado antes de empezar, hoy no se hacen ejercicios. */
+export function blocksRoutineToday(pain: number): boolean {
+  return pain >= BLOCK_ROUTINE_FROM
+}
 
 /**
  * Señales de alarma que el paciente puede describir con sus palabras. Regla simple y visible (sin tildes, en minúsculas);
@@ -48,7 +59,7 @@ export function describesAlarmSymptoms(text: string): boolean {
   return ALARM_PATTERNS.some((pattern) => normalized.includes(pattern))
 }
 
-/** Clasificación habitual de la Escala Numérica de Rating (NRS, 0–10). */
+/** Clasificación habitual de la escala de dolor (EVA, 0–10). */
 export function getPainLevel(value: number): PainLevel {
   if (value <= 0) return { label: 'Sin dolor', tone: 'success', icon: CircleCheck }
   if (value <= 3) return { label: 'Dolor leve', tone: 'success', icon: CircleCheck }

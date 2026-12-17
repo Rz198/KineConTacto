@@ -1,5 +1,5 @@
 import { env } from '@/lib/env'
-import type { AlertActionInput, AlertFilters, AlertSummary, ClinicalAlert } from '@/types/alert'
+import type { AlertActionInput, AlertFilters, AlertSummary, ClinicalAlert, FollowUpReminder } from '@/types/alert'
 import { http } from './http'
 
 /** Alertas y seguimiento del kinesiólogo. Solo de sus pacientes; cada acción queda registrada y no se borra. */
@@ -10,7 +10,7 @@ export async function listAlerts(filters: AlertFilters): Promise<ClinicalAlert[]
     return mockListAlerts(filters)
   }
   // TODO: conectar con API
-  const query = new URLSearchParams({ status: filters.status, type: filters.type, q: filters.search })
+  const query = new URLSearchParams({ group: filters.group, status: filters.status, type: filters.type, q: filters.search })
   return http.get<ClinicalAlert[]>(`/alerts?${query.toString()}`)
 }
 
@@ -50,4 +50,14 @@ export async function getAlertSummary(): Promise<AlertSummary> {
   }
   // TODO: conectar con API
   return http.get<AlertSummary>('/alerts/summary')
+}
+
+/** Recordatorios automáticos que el sistema envió a los pacientes (últimos 14 días). El kinesiólogo no recibe aviso por ellos. */
+export async function listReminders(): Promise<FollowUpReminder[]> {
+  if (env.useMocks) {
+    const { mockListReminders } = await import('./mock/alerts')
+    return mockListReminders()
+  }
+  // TODO: conectar con API
+  return http.get<FollowUpReminder[]>('/alerts/reminders')
 }

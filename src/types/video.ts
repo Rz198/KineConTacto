@@ -1,4 +1,4 @@
-import type { VideoItem } from './clinical'
+import type { AffectedSide, VideoItem } from './clinical'
 import type { VideoAnalysis } from './vision'
 
 export type VideoAuthorRole = 'paciente' | 'kinesiologo'
@@ -37,7 +37,7 @@ export interface VideoQueue {
 
 export interface VideoDetail {
   video: VideoItem
-  patient: VideoPatient & { diagnosis: string; affectedSide: 'derecho' | 'izquierdo' }
+  patient: VideoPatient & { diagnosis: string; affectedSide: AffectedSide }
   comments: VideoComment[]
   /** Análisis automático (visión computacional); null si aún no hay. */
   analysis: VideoAnalysis | null

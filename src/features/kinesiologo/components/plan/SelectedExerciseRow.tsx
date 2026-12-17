@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Film, Trash2 } from 'lucide-react'
 import { TextField } from '@/components/ui/TextField'
 import type { CatalogExercise } from '@/types/plan'
 import type { DraftItem, ItemField } from './planForm'
@@ -56,16 +56,23 @@ export function SelectedExerciseRow({ item, exercise, errors, onChange, onRemove
           error={errors?.days}
         />
       </div>
-      <TextField
-        id={`${prefix}-target`}
-        className="mt-3"
-        label={`Meta del movimiento (${exercise.unit})`}
-        hint="Lo que el paciente debe alcanzar; la cámara la usa para evaluar cada repetición."
-        {...numeric}
-        value={item.target}
-        onChange={(event) => onChange('target', event.target.value)}
-        error={errors?.target}
-      />
+      {exercise.unit !== null ? (
+        <TextField
+          id={`${prefix}-target`}
+          className="mt-3"
+          label={`Meta del movimiento (${exercise.unit})`}
+          hint="Lo que el paciente debe alcanzar; la cámara la usa para evaluar cada repetición."
+          {...numeric}
+          value={item.target}
+          onChange={(event) => onChange('target', event.target.value)}
+          error={errors?.target}
+        />
+      ) : (
+        <p className="mt-3 flex items-start gap-2 text-sm text-ink-soft">
+          <Film className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Ejercicio de solo demostración: el paciente ve el video y registra cómo le fue, sin cámara ni meta de movimiento.
+        </p>
+      )}
     </li>
   )
 }

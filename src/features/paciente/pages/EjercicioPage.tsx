@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
-import { CameraOff, CircleCheck, Info, X } from 'lucide-react'
+import { CameraOff, Info, X } from 'lucide-react'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -26,14 +26,17 @@ import {
 } from '@/features/vision/poseEngine'
 import { SessionRecorder } from '@/features/vision/recorder'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { blocksRoutineToday } from '@/lib/pain'
 import { paths } from '@/routes/paths'
 import { getMyRoutine, submitExerciseSession } from '@/services/routineService'
 import type { Routine, RoutineExercise } from '@/types/routine'
-import type { VideoAnalysis } from '@/types/vision'
+import type { ExerciseId, VideoAnalysis } from '@/types/vision'
+import { DemoOnlySession } from '../components/exercise/DemoOnlySession'
 import { ExerciseIntro } from '../components/exercise/ExerciseIntro'
 import { DebugPanel } from '../components/exercise/DebugPanel'
 import { FeedbackBanner, MovementGauge, SetRepCounter } from '../components/exercise/LiveHud'
 import { LiveView, VideoChip } from '../components/exercise/LiveView'
+import { SessionSaved } from '../components/exercise/SessionSaved'
 import { SessionSummary, type SummaryValues } from '../components/exercise/SessionSummary'
 import { useCamera } from '../hooks/useCamera'
 
@@ -63,9 +66,16 @@ interface SessionResult {
 
 const nowSeconds = () => performance.now() / 1000
 
+/** Ejercicio con seguimiento por cámara: tiene reglas de evaluación (specId). */
+type TrackedExercise = RoutineExercise & { specId: ExerciseId }
+
+function isTracked(exercise: RoutineExercise): exercise is TrackedExercise {
+  return exercise.specId !== null && isExerciseId(exercise.specId)
+}
+
 interface ExerciseSessionProps {
   routine: Routine
-  exercise: RoutineExercise
+  exercise: TrackedExercise
 }
 
 function ExerciseSession({ routine, exercise }: ExerciseSessionProps) {
@@ -665,31 +675,14 @@ function ExerciseSession({ routine, exercise }: ExerciseSessionProps) {
   if (step === 'enviado') {
     const nextId = routine.nextExerciseId && routine.nextExerciseId !== exercise.id ? routine.nextExerciseId : null
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-12 pt-10">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <span className="flex size-16 items-center justify-center rounded-full bg-leaf-50 text-leaf-700">
-            <CircleCheck className="size-9" aria-hidden="true" />
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-900">Sesión guardada</h1>
-          <p className="max-w-sm text-sm leading-relaxed text-ink-soft">
-            {sentWithVideo
-              ? 'Enviamos tu video a tu kinesiólogo/a. Lo revisará y te responderá si hay algo que ajustar.'
-              : 'Guardamos tu registro. Tu video no se envió y se borró de tu dispositivo.'}
-          </p>
-        </div>
-        {nextId ? (
-          <ButtonLink to={paths.paciente.ejercicio(nextId)} size="lg">
-            Siguiente ejercicio
-          </ButtonLink>
-        ) : (
-          <Alert tone="success" title="¡Terminaste tu rutina de hoy!">
-            Completaste todos los ejercicios indicados.
-          </Alert>
-        )}
-        <ButtonLink to={paths.paciente.rutina} variant="outline" size="lg">
-          Volver a mi rutina
-        </ButtonLink>
-      </div>
+      <SessionSaved
+        nextId={nextId}
+        message={
+          sentWithVideo
+            ? 'Enviamos tu video a tu kinesiólogo/a. Lo revisará y te responderá si hay algo que ajustar.'
+            : 'Guardamos tu registro. Tu video no se envió y se borró de tu dispositivo.'
+        }
+      />
     )
   }
 
@@ -987,8 +980,14 @@ export function EjercicioPage() {
     )
   }
 
+  // Sin el dolor de hoy, o con el dolor máximo, no se entra a ningún ejercicio (tampoco escribiendo la dirección a mano).
+  const todayCheckIn = query.data.todayPainCheckIn
+  if (todayCheckIn === null || blocksRoutineToday(todayCheckIn.pain)) return <Navigate to={paths.paciente.rutina} replace />
+
   const exercise = query.data.exercises.find((item) => item.id === exerciseId)
-  if (!exercise || !isExerciseId(exercise.specId)) {
+  // Ejercicio de solo demostración (video propio del kinesiólogo): se hace sin cámara.
+  if (exercise && exercise.specId === null) return <DemoOnlySession key={exercise.id} routine={query.data} exercise={exercise} />
+  if (!exercise || !isTracked(exercise)) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
         <ErrorState title="No encontramos este ejercicio" message="Puede que ya no esté en tu rutina." />

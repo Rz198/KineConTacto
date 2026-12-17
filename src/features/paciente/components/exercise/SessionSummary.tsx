@@ -4,9 +4,10 @@ import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { TextArea } from '@/components/ui/TextArea'
-import { difficultyLabels, type Difficulty } from '@/types/clinical'
+import type { Difficulty } from '@/types/clinical'
 import { flagLabels, type AnalysisOverall, type CompensationFlag, type VideoAnalysis } from '@/types/vision'
 import { PainScale } from '../PainScale'
+import { DifficultyField } from './DifficultyField'
 
 const MAX_NOTE = 300
 
@@ -41,7 +42,7 @@ function improvementTips(analysis: VideoAnalysis): string[] {
   return [...flags].slice(0, 3).map((flag) => flagLabels[flag].tip)
 }
 
-/** Resultado del ejercicio, registro de dolor (NRS) y decisión de enviar o no el video. */
+/** Resultado del ejercicio, registro de dolor (EVA) y decisión de enviar o no el video. */
 export function SessionSummary({ analysis, repsPerSet, setsPrescribed, videoUrl, submitting, error, onSubmit }: SessionSummaryProps) {
   const [pain, setPain] = useState<number | null>(null)
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null)
@@ -131,31 +132,7 @@ export function SessionSummary({ analysis, repsPerSet, setsPrescribed, videoUrl,
             </Alert>
           )}
 
-          <fieldset aria-describedby={errors.difficulty ? 'difficulty-error' : undefined}>
-            <legend className="text-sm font-semibold text-brand-900">¿Qué tan difícil fue?</legend>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {(Object.keys(difficultyLabels) as Difficulty[]).map((option) => (
-                <label key={option} className="relative">
-                  <input
-                    type="radio"
-                    name="difficulty"
-                    value={option}
-                    checked={difficulty === option}
-                    onChange={() => setDifficulty(option)}
-                    className="peer sr-only"
-                  />
-                  <span className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line bg-white text-sm font-bold text-brand-900 transition-colors hover:border-brand-600 hover:bg-mint-50 peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600">
-                    {difficultyLabels[option]}
-                  </span>
-                </label>
-              ))}
-            </div>
-            {errors.difficulty && (
-              <p id="difficulty-error" className="mt-2 text-sm font-medium text-danger-700">
-                {errors.difficulty}
-              </p>
-            )}
-          </fieldset>
+          <DifficultyField value={difficulty} onChange={setDifficulty} error={errors.difficulty} />
 
           <TextArea
             label="¿Quieres contarle algo a tu kinesiólogo/a? (opcional)"

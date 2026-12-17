@@ -85,10 +85,10 @@ function Summary({ data }: { data: TreatmentSummary }) {
       </MetricCard>
 
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
-        {/* Último dolor registrado (NRS) */}
+        {/* Último dolor registrado (EVA) */}
         <MetricCard
           icon={Activity}
-          label="Último dolor"
+          label="Último dolor (EVA)"
           value={
             data.lastPain ? (
               <>

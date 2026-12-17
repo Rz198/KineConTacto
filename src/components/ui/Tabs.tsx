@@ -50,7 +50,7 @@ export function Tabs({ label, items, value, onChange, children }: TabsProps) {
         role="tablist"
         aria-label={label}
         onKeyDown={handleKeyDown}
-        className="flex gap-1 overflow-x-auto border-b border-line"
+        className="relative flex gap-1 overflow-x-auto border-b border-line"
       >
         {items.map((item) => {
           const selected = item.id === value

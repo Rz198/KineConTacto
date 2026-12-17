@@ -1,5 +1,4 @@
 import { PLAN_LIMITS, targetRange, type CatalogExercise, type PlanDetail, type SavePlanInput } from '@/types/plan'
-import type { ExerciseId } from '@/types/vision'
 
 /**
  * Estado del formulario del plan. Los números viven como texto mientras se escriben
@@ -8,7 +7,7 @@ import type { ExerciseId } from '@/types/vision'
  */
 
 export interface DraftItem {
-  exerciseId: ExerciseId
+  exerciseId: string
   sets: string
   reps: string
   days: string
@@ -29,7 +28,7 @@ export interface PlanErrors {
   objective?: string
   startDate?: string
   items?: string
-  byItem: Partial<Record<ExerciseId, Partial<Record<ItemField, string>>>>
+  byItem: Partial<Record<string, Partial<Record<ItemField, string>>>>
 }
 
 export const DEFAULT_PLAN_NAME = 'Rehabilitación de hombro · Fase inicial'
@@ -97,7 +96,7 @@ function rangeMessage(min: number, max: number): string {
 }
 
 /** Devuelve los errores a mostrar, o null si el plan está listo para guardarse. */
-export function validateDraft(draft: DraftPlan, unitOf: (id: ExerciseId) => '°' | 'cm'): PlanErrors | null {
+export function validateDraft(draft: DraftPlan, unitOf: (id: string) => '°' | 'cm' | null): PlanErrors | null {
   const errors: PlanErrors = { byItem: {} }
   let hasError = false
 
@@ -136,10 +135,14 @@ export function validateDraft(draft: DraftPlan, unitOf: (id: ExerciseId) => '°'
     if (days === null || days < PLAN_LIMITS.daysPerWeek.min || days > PLAN_LIMITS.daysPerWeek.max) {
       itemErrors.days = rangeMessage(PLAN_LIMITS.daysPerWeek.min, PLAN_LIMITS.daysPerWeek.max)
     }
-    const range = targetRange(unitOf(item.exerciseId))
-    const target = parseDecimal(item.target)
-    if (target === null || target < range.min || target > range.max) {
-      itemErrors.target = rangeMessage(range.min, range.max)
+    // Un ejercicio sin seguimiento por cámara (video propio) no tiene meta de movimiento.
+    const unit = unitOf(item.exerciseId)
+    if (unit !== null) {
+      const range = targetRange(unit)
+      const target = parseDecimal(item.target)
+      if (target === null || target < range.min || target > range.max) {
+        itemErrors.target = rangeMessage(range.min, range.max)
+      }
     }
     if (Object.keys(itemErrors).length > 0) {
       errors.byItem[item.exerciseId] = itemErrors

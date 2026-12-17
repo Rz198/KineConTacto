@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { formatClock, formatDaysFromToday, formatShortDate } from '@/lib/format'
 import { paths } from '@/routes/paths'
+import { affectedSideLabels } from '@/types/clinical'
 import type { VideoDetail } from '@/types/video'
 import { VideoStatusBadge } from './VideoStatusBadge'
 
@@ -43,7 +44,7 @@ export function VideoMeta({ detail }: { detail: VideoDetail }) {
           Enviado el {formatShortDate(video.date)} · {formatDaysFromToday(video.date)} · Duración{' '}
           {formatClock(video.durationSeconds)}
         </p>
-        <p className="mt-1 text-ink-soft">Hombro afectado: {patient.affectedSide}</p>
+        <p className="mt-1 text-ink-soft">Hombro afectado: {affectedSideLabels[patient.affectedSide].toLowerCase()}</p>
         <p className="mt-3 text-xs font-bold uppercase tracking-widest text-leaf-700">Nota del paciente</p>
         <p className="mt-1 leading-relaxed text-ink">{video.patientNote ?? 'El paciente no dejó una nota con este video.'}</p>
       </div>

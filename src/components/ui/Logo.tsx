@@ -1,28 +1,28 @@
-import { Activity } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 interface LogoProps {
   /** "light" para fondos oscuros. */
   tone?: 'default' | 'light'
+  /**
+   * "compact": símbolo + nombre en una línea (menús y encabezados).
+   * "full": el logo completo, con el nombre bajo el símbolo (pantallas de acceso). Su ancho se fija con `className`.
+   */
+  variant?: 'compact' | 'full'
   className?: string
 }
 
-export function Logo({ tone = 'default', className }: LogoProps) {
+/** Logo de KineConTacto. Las imágenes están en /public (logo*.png, con fondo transparente). */
+export function Logo({ tone = 'default', variant = 'compact', className }: LogoProps) {
   const light = tone === 'light'
+
+  if (variant === 'full') {
+    return <img src={light ? '/logo-light.png' : '/logo.png'} alt="KineConTacto" className={cn('h-auto w-40', className)} />
+  }
+
   return (
-    <div className={cn('flex items-center gap-2.5', className)}>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'flex size-9 items-center justify-center rounded-xl',
-          light ? 'bg-white/15 text-white' : 'bg-mint-50 text-brand-600',
-        )}
-      >
-        <Activity className="size-5" />
-      </span>
-      <span className={cn('text-lg font-bold tracking-tight', light ? 'text-white' : 'text-brand-900')}>
-        Kine<span className={light ? 'text-leaf-300' : 'text-leaf-600'}>ConTacto</span>
-      </span>
+    <div className={cn('flex items-center gap-2', className)}>
+      <img src={light ? '/logo-mark-light.png' : '/logo-mark.png'} alt="" aria-hidden="true" className="size-9 shrink-0" />
+      <span className={cn('text-lg font-bold tracking-tight', light ? 'text-white' : 'text-logo')}>KineConTacto</span>
     </div>
   )
 }

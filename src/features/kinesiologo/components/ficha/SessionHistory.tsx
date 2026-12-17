@@ -2,7 +2,7 @@ import { CircleCheck, CircleDashed, CircleX, type LucideIcon } from 'lucide-reac
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { Card, SectionHeading } from '@/components/ui/Card'
 import { formatShortDate } from '@/lib/format'
-import { difficultyLabels, sessionStatusLabels, type SessionLog, type SessionStatus } from '@/types/clinical'
+import { difficultyLabels, sessionStatusLabels, type PainCheckIn, type SessionLog, type SessionStatus } from '@/types/clinical'
 
 const statusConfig: Record<SessionStatus, { tone: BadgeTone; icon: LucideIcon }> = {
   completada: { tone: 'success', icon: CircleCheck },
@@ -11,7 +11,8 @@ const statusConfig: Record<SessionStatus, { tone: BadgeTone; icon: LucideIcon }>
 }
 
 /** Historial de sesiones registradas por el paciente (más recientes primero). */
-export function SessionHistory({ sessions }: { sessions: SessionLog[] }) {
+export function SessionHistory({ sessions, checkIns = [] }: { sessions: SessionLog[]; checkIns?: PainCheckIn[] }) {
+  const beforeByDate = new Map(checkIns.map((c) => [c.date, c.pain]))
   return (
     <Card>
       <SectionHeading eyebrow="Historial" title="Sesiones registradas" />
@@ -19,13 +20,14 @@ export function SessionHistory({ sessions }: { sessions: SessionLog[] }) {
         <p className="text-sm text-ink-soft">Este paciente aún no ha registrado sesiones.</p>
       ) : (
         <div className="-mx-5 overflow-x-auto px-5">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <caption className="sr-only">Sesiones registradas por el paciente, de la más reciente a la más antigua</caption>
             <thead className="text-xs font-bold uppercase tracking-wide text-ink-soft">
               <tr className="border-b border-line">
                 <th scope="col" className="py-2 pr-4">Fecha</th>
                 <th scope="col" className="px-4 py-2">Estado</th>
-                <th scope="col" className="px-4 py-2">Dolor</th>
+                <th scope="col" className="px-4 py-2">Dolor antes</th>
+                <th scope="col" className="px-4 py-2">Dolor al terminar</th>
                 <th scope="col" className="px-4 py-2">Dificultad</th>
                 <th scope="col" className="py-2 pl-4">Observaciones</th>
               </tr>
@@ -42,6 +44,16 @@ export function SessionHistory({ sessions }: { sessions: SessionLog[] }) {
                       <Badge tone={tone} icon={icon}>
                         {sessionStatusLabels[session.status]}
                       </Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink">
+                      {beforeByDate.has(session.date) ? (
+                        `${beforeByDate.get(session.date)}/10`
+                      ) : (
+                        <>
+                          <span aria-hidden="true">—</span>
+                          <span className="sr-only">Sin registro</span>
+                        </>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink">
                       {session.pain !== null ? (

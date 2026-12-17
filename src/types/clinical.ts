@@ -18,6 +18,45 @@ export interface RiskAssessment {
   factors: string[]
 }
 
+// ── Hombro afectado ────────────────────────────────────────────────────────────
+
+export type AffectedSide = 'derecho' | 'izquierdo' | 'bilateral'
+
+export const affectedSideLabels: Record<AffectedSide, string> = {
+  derecho: 'Derecho',
+  izquierdo: 'Izquierdo',
+  bilateral: 'Bilateral',
+}
+
+/** El seguimiento por cámara necesita un solo lado: en una lesión bilateral parte con el derecho. */
+export function cameraSideOf(side: AffectedSide): 'derecho' | 'izquierdo' {
+  return side === 'izquierdo' ? 'izquierdo' : 'derecho'
+}
+
+// ── Edición de la ficha: secciones y trazabilidad ──────────────────────────────
+
+export type RecordSection = 'clinica' | 'tratamiento' | 'seguridad' | 'objetivos'
+
+/** Quién y cuándo modificó por última vez una sección (la fija el servidor, nunca el navegador). */
+export interface AuditStamp {
+  /** Fecha y hora exactas (ISO). */
+  at: string
+  /** Nombre del profesional responsable. */
+  by: string
+}
+
+/** Versión anterior del plan: se conserva como "reemplazada" cuando el plan cambia (RF-K04). */
+export interface PlanVersionEntry {
+  version: number
+  name: string
+  status: 'reemplazado'
+  startDate: string
+  replacedAt: string
+  replacedBy: string
+  /** Motivo del cambio que el profesional dejó escrito. */
+  justification: string
+}
+
 // ── Plan terapéutico (resumen; el editor llega en el siguiente paso de la fase 3) ──
 
 export type PlanStatus = 'activo' | 'pausado' | 'finalizado'
@@ -64,10 +103,24 @@ export interface SessionLog {
   /** Fecha ISO (yyyy-mm-dd). */
   date: string
   status: SessionStatus
-  /** Dolor NRS (0–10) informado por el paciente; null si no lo registró. */
+  /** Dolor EVA (0–10) informado por el paciente; null si no lo registró. */
   pain: number | null
   difficulty: Difficulty | null
   note?: string
+}
+
+/**
+ * Dolor que el paciente marca ANTES de comenzar su rutina del día (Escala Numérica de Rating, 0–10).
+ * Se pregunta una sola vez por día y, una vez registrado, no se modifica.
+ */
+export interface PainCheckIn {
+  id: string
+  /** Día al que corresponde (AAAA-MM-DD, hora de Chile). */
+  date: string
+  /** Fecha y hora exactas del registro (ISO). Las fija el servidor. */
+  recordedAt: string
+  /** Dolor de 0 a 10. */
+  pain: number
 }
 
 export type VideoStatus = 'procesando' | 'pendiente-revision' | 'revisado' | 'nueva-grabacion'
@@ -138,7 +191,7 @@ export interface PatientRecord {
   referral: {
     reason: string
     referredBy: string
-    affectedSide: 'derecho' | 'izquierdo'
+    affectedSide: AffectedSide
     /** Fecha ISO aproximada de inicio de los síntomas. */
     onsetDate: string
   }
@@ -146,10 +199,16 @@ export interface PatientRecord {
   precautions: string[]
   plan: PlanSummary | null
   goals: TreatmentGoal[]
+  /** Última modificación de cada sección editable (solo las que ya se editaron). */
+  audit: Partial<Record<RecordSection, AuditStamp>>
+  /** Versiones anteriores del plan (más reciente primero). */
+  planHistory: PlanVersionEntry[]
   indicators: ClinicalIndicators
   weeklyAdherence: WeeklyAdherence[]
   /** Más recientes primero. */
   sessions: SessionLog[]
+  /** Dolor marcado antes de comenzar la rutina de cada día; más recientes primero. */
+  painCheckIns: PainCheckIn[]
   videos: VideoItem[]
   comments: ClinicalComment[]
 }

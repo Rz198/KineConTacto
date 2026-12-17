@@ -6,6 +6,7 @@ export const alertKeys = {
   list: (filters: AlertFilters) => ['alerts', 'list', filters] as const,
   detail: (alertId: string) => ['alerts', 'detail', alertId] as const,
   summary: ['alerts', 'summary'] as const,
+  reminders: ['alerts', 'reminders'] as const,
 }
 
 /** Conteos de la bandeja (para el indicador del menú y las tarjetas de resumen). */

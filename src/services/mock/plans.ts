@@ -16,6 +16,9 @@ import {
 import type { ExerciseId } from '@/types/vision'
 import { ApiError } from '../http'
 import { buildCatalog } from './catalog'
+import { findAccount, isAssigned, recordAudit } from './chatStore'
+import { getPatientConsent } from './consentState'
+import { canAssignOwnExercise, ownCatalogFor } from './exerciseLibrary'
 import { buildPatients } from './patients'
 import { getMockPatientRecord } from './patientRecords'
 import { getSavedPlan, setSavedPlan } from './planState'
@@ -84,8 +87,20 @@ export function getCurrentPlan(patientId: string): PlanDetail | null {
   }
 }
 
+/** Solo el kinesiólogo del paciente arma su plan; quien no corresponde recibe el mismo 404 que un paciente inexistente. */
+function authorizePlanner(userId: string, patientId: string): string {
+  const account = findAccount(userId)
+  if (!account) throw new ApiError('Tu sesión no es válida o expiró. Inicia sesión nuevamente.', 401)
+  if (account.role !== 'kinesiologo') {
+    recordAudit({ id: account.id, role: account.role }, 'access_denied', { detail: `plan ${patientId}` })
+    throw new ApiError('Esta acción es solo para kinesiólogos.', 403)
+  }
+  if (!isAssigned(account.id, patientId)) throw new ApiError('No encontramos a este paciente.', 404)
+  return account.id
+}
+
 export async function mockGetPlanEditor(patientId: string): Promise<PlanEditorData> {
-  assertMockSession()
+  authorizePlanner(assertMockSession(), patientId)
   await delay(450)
   const record = getMockPatientRecord(patientId)
   if (!record) throw new ApiError('No encontramos a este paciente.', 404)
@@ -94,6 +109,7 @@ export async function mockGetPlanEditor(patientId: string): Promise<PlanEditorDa
     patientName: record.patient.fullName,
     affectedSide: record.referral.affectedSide,
     precautions: record.precautions,
+    consent: getPatientConsent(patientId),
     lastPain: record.indicators.lastPain?.value ?? null,
     plan: getCurrentPlan(patientId),
   }
@@ -103,7 +119,7 @@ export async function mockGetPlanEditor(patientId: string): Promise<PlanEditorDa
 
 const intensityOrder: Record<ExerciseIntensity, number> = { baja: 0, media: 1, alta: 2 }
 
-/** Intensidad máxima que se sugiere según el dolor reciente (NRS). Sin dolor registrado no se limita. */
+/** Intensidad máxima que se sugiere según el dolor reciente (EVA). Sin dolor registrado no se limita. */
 function maxIntensityFor(pain: number | null): ExerciseIntensity {
   if (pain === null || pain <= 3) return 'alta'
   if (pain <= 5) return 'media'
@@ -132,9 +148,10 @@ export function recommendFor(
   const categoriesInPlan = new Set(catalog.filter((exercise) => inPlan.has(exercise.id)).map((exercise) => exercise.category))
 
   const candidates = catalog
+    .filter((exercise) => exercise.origin === 'base' && exercise.intensity !== null)
     .filter((exercise) => !inPlan.has(exercise.id))
     .filter((exercise) => exercise.stages.includes(stage))
-    .filter((exercise) => intensityOrder[exercise.intensity] <= intensityOrder[maxIntensity])
+    .filter((exercise) => intensityOrder[exercise.intensity ?? 'baja'] <= intensityOrder[maxIntensity])
     .map((exercise) => {
       const reasons = [`Indicado para la ${treatmentStageLabels[stage]}.`]
       let score = 3
@@ -157,7 +174,7 @@ export function recommendFor(
 }
 
 export async function mockGetExerciseCatalog(patientId: string): Promise<ExerciseCatalog> {
-  assertMockSession()
+  const actorId = authorizePlanner(assertMockSession(), patientId)
   await delay(350)
   const record = getMockPatientRecord(patientId)
   if (!record) throw new ApiError('No encontramos a este paciente.', 404)
@@ -169,7 +186,11 @@ export async function mockGetExerciseCatalog(patientId: string): Promise<Exercis
       exercise,
     ]),
   )
-  return { exercises: catalog.map((exercise) => recommended.get(exercise.id) ?? exercise) }
+  // Catálogo dinámico: 1) base del sistema, 2) mis ejercicios aprobados de la biblioteca y
+  // 3) mis ejercicios aprobados "solo para este paciente". Nunca los de otro kinesiólogo.
+  return {
+    exercises: [...catalog.map((exercise) => recommended.get(exercise.id) ?? exercise), ...ownCatalogFor(actorId, patientId)],
+  }
 }
 
 // ── Guardado ───────────────────────────────────────────────────────────────────
@@ -183,7 +204,7 @@ function inRange(value: number, min: number, max: number): boolean {
 }
 
 /** El servidor valida de nuevo todo lo que valida el formulario: nunca se confía solo en el navegador. */
-function validate(input: SavePlanInput): void {
+function validate(input: SavePlanInput, actorId: string, patientId: string): void {
   const fail = (message: string): never => {
     throw new ApiError(message, 422)
   }
@@ -196,10 +217,15 @@ function validate(input: SavePlanInput): void {
 
   const seen = new Set<string>()
   for (const item of input.items) {
-    if (!Object.hasOwn(EXERCISES, item.exerciseId)) fail('Hay un ejercicio que no existe en el catálogo.')
+    const isBase = Object.hasOwn(EXERCISES, item.exerciseId)
+    // Un ejercicio propio solo se asigna si está aprobado y es de este kinesiólogo (biblioteca o de este paciente).
+    if (!isBase && !canAssignOwnExercise(actorId, patientId, item.exerciseId)) {
+      fail('Hay un ejercicio que no está disponible: solo se indican ejercicios del catálogo o tus ejercicios aprobados.')
+    }
     if (seen.has(item.exerciseId)) fail('Un ejercicio está repetido en el plan.')
     seen.add(item.exerciseId)
-    const range = targetRange(EXERCISES[item.exerciseId].unit)
+    // Sin seguimiento por cámara no hay meta de movimiento que validar.
+    const range = isBase ? targetRange(EXERCISES[item.exerciseId as ExerciseId].unit) : { min: 0, max: 0 }
     if (
       !inRange(item.sets, PLAN_LIMITS.sets.min, PLAN_LIMITS.sets.max) ||
       !inRange(item.reps, PLAN_LIMITS.reps.min, PLAN_LIMITS.reps.max) ||
@@ -214,11 +240,11 @@ function validate(input: SavePlanInput): void {
 }
 
 export async function mockSavePlan(patientId: string, input: SavePlanInput): Promise<PlanDetail> {
-  assertMockSession()
+  const actorId = authorizePlanner(assertMockSession(), patientId)
   await delay(800)
   const current = getCurrentPlan(patientId)
   if (!current) throw new ApiError('No encontramos a este paciente.', 404)
-  validate(input)
+  validate(input, actorId, patientId)
 
   const saved: PlanDetail = {
     name: input.name.trim(),
@@ -228,7 +254,9 @@ export async function mockSavePlan(patientId: string, input: SavePlanInput): Pro
     // Cada guardado crea una versión nueva; el estado (activo, pausado, finalizado) no se cambia desde aquí.
     status: current.status,
     version: current.version + 1,
-    items: input.items.map((item) => ({ ...item })),
+    // La duración que indicó el kinesiólogo en la ficha se conserva al ajustar los ejercicios.
+    durationWeeks: current.durationWeeks,
+    items: input.items.map((item) => ({ ...item, target: Object.hasOwn(EXERCISES, item.exerciseId) ? item.target : 0 })),
   }
   setSavedPlan(patientId, saved)
   return saved

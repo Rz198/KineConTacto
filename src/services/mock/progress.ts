@@ -1,4 +1,3 @@
-import { EXERCISES } from '@/features/vision/exercises'
 import { addDays, daysFromToday, isoToday, startOfWeek } from '@/lib/format'
 import type {
   ConsultationInput,
@@ -14,7 +13,7 @@ import { getMockPatientRecord } from './patientRecords'
 import { getCurrentPlan } from './plans'
 import { createProgressAlert, findAccount } from './chatStore'
 import { assertMockSession } from './session'
-import { sampleVideoFor } from './catalog'
+import { planExerciseInfo } from './planExerciseInfo'
 import { getCompletedExerciseIds, getSubmittedVideos } from './sessionState'
 
 /** SOLO DATOS SIMULADOS. La cuenta del paciente de prueba es PAC-001. */
@@ -78,21 +77,23 @@ export async function mockGetProgressOverview(): Promise<ProgressOverview> {
   const done = getCompletedExerciseIds()
   const sent = getSubmittedVideos(DEMO_PATIENT_ID)
 
-  const routineExercises: HomeExercise[] = plan.items.map((item) => {
-    const spec = EXERCISES[item.exerciseId]
+  const routineExercises: HomeExercise[] = plan.items.flatMap((item) => {
+    const info = planExerciseInfo(item.exerciseId, DEMO_PATIENT_ID)
+    if (!info) return []
     const id = `ex-${item.exerciseId}`
     const isDone = done.has(id)
-    const video = sent.find((v) => v.exerciseName === spec.name)
-    return {
+    const video = sent.find((v) => v.exerciseName === info.name)
+    const home: HomeExercise = {
       id,
       routineExerciseId: id,
-      name: spec.name,
+      name: info.name,
       sessionNumber: current?.number ?? COMPLETED_IN_PERSON + 1,
       sets: item.sets,
       done: isDone,
       video: isDone && video ? videoStateOf(video.status) : 'sin-video',
-      poster: sampleVideoFor(spec.name)?.poster,
+      poster: info.poster,
     }
+    return [home]
   })
   const homeExercises: HomeExercise[] = [...PAST_HOME_EXERCISES.map((e) => ({ ...e, routineExerciseId: null })), ...routineExercises]
 

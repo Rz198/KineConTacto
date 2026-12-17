@@ -1,7 +1,8 @@
-import { Check, Plus, Play, Sparkles, Video } from 'lucide-react'
+import { Check, Film, Library, Lock, Plus, Play, Sparkles, Video } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { exerciseCategoryLabels, exerciseIntensityLabels, type CatalogExercise } from '@/types/plan'
+import { isExerciseId } from '@/features/vision/exercises'
 import { ExerciseFigure } from './ExerciseFigure'
 
 interface CatalogExerciseCardProps {
@@ -19,8 +20,12 @@ export function CatalogExerciseCard({ exercise, added, onAdd, onShowDemo }: Cata
     <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-b from-mint-50 to-mint-100">
       {demoVideo?.poster ? (
         <img src={demoVideo.poster} alt="" className="size-full object-cover" />
-      ) : (
+      ) : isExerciseId(exercise.id) ? (
         <ExerciseFigure exerciseId={exercise.id} className="size-full" />
+      ) : (
+        <span className="flex size-full items-center justify-center text-brand-600">
+          <Film className="size-12" aria-hidden="true" />
+        </span>
       )}
       {demoVideo && (
         <span className="absolute inset-0 flex items-center justify-center bg-brand-900/25">
@@ -57,11 +62,18 @@ export function CatalogExerciseCard({ exercise, added, onAdd, onShowDemo }: Cata
             </Badge>
           )}
           <Badge>{exerciseCategoryLabels[exercise.category]}</Badge>
-          <Badge>{exerciseIntensityLabels[exercise.intensity]}</Badge>
+          {exercise.intensity && <Badge>{exerciseIntensityLabels[exercise.intensity]}</Badge>}
+          {exercise.origin === 'propio' && (
+            <Badge tone="info" icon={exercise.visibility === 'privado' ? Lock : Library}>
+              {exercise.visibility === 'privado' ? 'Solo este paciente' : 'Mi biblioteca'}
+            </Badge>
+          )}
+          {!exercise.supportsAiTracking && <Badge icon={Film}>Sin cámara</Badge>}
         </div>
 
         <h4 className="mt-3 text-lg font-bold leading-snug tracking-tight text-brand-900">{exercise.name}</h4>
         <p className="mt-1 text-sm text-ink-soft">{exercise.summary}</p>
+        {exercise.region && <p className="mt-1 text-xs font-semibold text-ink-soft">Región: {exercise.region}</p>}
 
         {recommendation && (
           <ul className="mt-3 space-y-1 rounded-xl bg-leaf-50 p-3 text-sm text-leaf-700">

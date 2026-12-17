@@ -31,7 +31,7 @@ export function DemoDialog({ exercise, onClose }: DemoDialogProps) {
             controls
             playsInline
             preload="metadata"
-            aria-label={`Video de una persona haciendo correctamente: ${exercise.name}`}
+            aria-label={`Video de demostración: ${exercise.name}`}
             className="aspect-video w-full rounded-xl bg-brand-900 object-contain"
           />
           <div>
@@ -42,6 +42,12 @@ export function DemoDialog({ exercise, onClose }: DemoDialogProps) {
               ))}
             </ol>
           </div>
+          {exercise.precautions && (
+            <div>
+              <p className="font-bold text-brand-900">Precauciones y cuándo suspender</p>
+              <p className="mt-2">{exercise.precautions}</p>
+            </div>
+          )}
         </div>
       )}
     </Dialog>

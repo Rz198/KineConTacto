@@ -20,7 +20,7 @@ export const mockAccounts: MockAccount[] = [
   },
   {
     id: 'PAC-001',
-    name: 'Martín Soto',
+    name: 'Antonia Muñóz',
     email: 'paciente@kinecontacto.demo',
     password: 'Demo123!',
     role: 'paciente',

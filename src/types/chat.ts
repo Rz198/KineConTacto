@@ -22,7 +22,7 @@ export interface ChatAlertPayload {
   alertId: string
   alertType: AlertType
   source: AlertSource
-  /** Dolor NRS reportado; null si no aplica. */
+  /** Dolor EVA reportado; null si no aplica. */
   painLevel: number | null
   painScaleMax: number
   relatedExerciseName: string | null

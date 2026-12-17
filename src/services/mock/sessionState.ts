@@ -1,4 +1,4 @@
-import type { Difficulty, SessionLog, VideoItem } from '@/types/clinical'
+import type { Difficulty, PainCheckIn, SessionLog, VideoItem } from '@/types/clinical'
 import type { VideoAnalysis } from '@/types/vision'
 
 /**
@@ -21,6 +21,7 @@ const sessions: SubmittedSession[] = []
 const videos: (VideoItem & { patientId: string })[] = []
 const analyses = new Map<string, VideoAnalysis>()
 const completedExercises = new Set<string>()
+const painCheckIns: (PainCheckIn & { patientId: string })[] = []
 
 export function getSubmittedSessionLogs(patientId: string): SessionLog[] {
   return sessions
@@ -56,4 +57,20 @@ export function recordSubmittedSession(session: SubmittedSession, exerciseId: st
 export function recordSubmittedVideo(patientId: string, video: VideoItem, analysis?: VideoAnalysis): void {
   videos.push({ ...video, patientId })
   if (analysis) analyses.set(video.id, analysis)
+}
+
+/** Dolor marcado antes de la rutina en esta visita; más reciente primero. */
+export function getSubmittedPainCheckIns(patientId: string): PainCheckIn[] {
+  return painCheckIns
+    .filter((c) => c.patientId === patientId)
+    .map(({ patientId: _patientId, ...checkIn }) => checkIn)
+    .reverse()
+}
+
+export function getPainCheckInOn(patientId: string, date: string): PainCheckIn | null {
+  return getSubmittedPainCheckIns(patientId).find((c) => c.date === date) ?? null
+}
+
+export function recordPainCheckInEntry(patientId: string, checkIn: PainCheckIn): void {
+  painCheckIns.push({ ...checkIn, patientId })
 }

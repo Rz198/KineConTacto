@@ -14,6 +14,11 @@ export function getSavedPlan(patientId: string): PlanDetail | undefined {
   return savedPlans.get(patientId)
 }
 
+/** Todos los planes guardados (para saber qué ejercicios propios están en uso). */
+export function listSavedPlans(): [string, PlanDetail][] {
+  return [...savedPlans.entries()]
+}
+
 export function setSavedPlan(patientId: string, plan: PlanDetail): void {
   savedPlans.set(patientId, plan)
 }
@@ -33,7 +38,7 @@ export function summarizeSavedPlan(base: PlanSummary, saved: PlanDetail): PlanSu
     version: saved.version,
     startDate: saved.startDate,
     frequencyPerWeek,
-    durationWeeks: Math.ceil(saved.totalSessions / frequencyPerWeek),
+    durationWeeks: saved.durationWeeks ?? Math.ceil(saved.totalSessions / frequencyPerWeek),
     exerciseCount: saved.items.length,
   }
 }

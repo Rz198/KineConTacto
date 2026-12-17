@@ -4,6 +4,8 @@ import { cn } from '@/lib/cn'
 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
+  /** Oculta la etiqueta a la vista pero la mantiene para lectores de pantalla (filas de una lista, por ejemplo). */
+  hideLabel?: boolean
   /** Mensaje de error, mostrado junto al campo (con ícono, no solo color). */
   error?: string
   hint?: string
@@ -12,7 +14,7 @@ export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, error, hint, endAdornment, className, id, ...rest },
+  { label, hideLabel = false, error, hint, endAdornment, className, id, ...rest },
   ref,
 ) {
   const autoId = useId()
@@ -24,10 +26,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="block text-sm font-semibold text-brand-900">
+      <label htmlFor={inputId} className={cn('block text-sm font-semibold text-brand-900', hideLabel && 'sr-only')}>
         {label}
       </label>
-      <div className="relative mt-2">
+      <div className={cn('relative', !hideLabel && 'mt-2')}>
         <input
           ref={ref}
           id={inputId}

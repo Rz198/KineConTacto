@@ -116,6 +116,8 @@ export function buildCatalog(): CatalogExercise[] {
     const meta = META[id]
     return {
       id,
+      origin: 'base' as const,
+      supportsAiTracking: true,
       name: spec.name,
       summary: meta.summary,
       category: meta.category,

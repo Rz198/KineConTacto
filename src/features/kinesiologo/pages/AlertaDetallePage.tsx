@@ -73,6 +73,16 @@ function Detail({ alert }: { alert: ClinicalAlert }) {
               <Fact label="Origen">{fromProgress ? 'Enviada por el paciente desde Progreso' : 'Generada por las reglas del sistema'}</Fact>
               {alert.painLevel !== null && <Fact label="Nivel de dolor">{alert.painLevel}/10</Fact>}
               {alert.relatedExerciseName && <Fact label="Ejercicio relacionado">{alert.relatedExerciseName}</Fact>}
+              {alert.followUp?.daysInactive != null && <Fact label="Días sin actividad">{alert.followUp.daysInactive}</Fact>}
+              {alert.followUp && alert.followUp.missedStreak > 0 && <Fact label="Sesiones omitidas seguidas">{alert.followUp.missedStreak}</Fact>}
+              {alert.followUp && (
+                <Fact label="Recordatorios automáticos al paciente">
+                  {alert.followUp.remindersSent === 0
+                    ? 'Ninguno'
+                    : `${alert.followUp.remindersSent}${alert.followUp.lastReminderAt ? ` (último: ${formatDateTime(alert.followUp.lastReminderAt)})` : ''}`}
+                </Fact>
+              )}
+              <Fact label="Última actualización">{formatDateTime(alert.updatedAt)}</Fact>
               {alert.status === 'postponed' && alert.postponedUntil && <Fact label="Pospuesta hasta">{formatShortDate(alert.postponedUntil)}</Fact>}
             </dl>
             <blockquote className="mt-4 rounded-xl border border-line bg-canvas p-3 text-sm leading-relaxed text-ink">
@@ -100,7 +110,11 @@ function Detail({ alert }: { alert: ClinicalAlert }) {
         <Card className="self-start">
           <SectionHeading title={closed ? 'Alerta resuelta' : 'Registrar una acción'} />
           {closed ? (
-            <Alert tone="success">Esta alerta está resuelta. Su registro queda como historial y no se modifica.</Alert>
+            <Alert tone="success">
+              {alert.actions[alert.actions.length - 1]?.kind === 'cierre-automatico'
+                ? 'Este caso se cerró solo porque el paciente retomó su actividad. Su registro queda como historial y no se modifica.'
+                : 'Esta alerta está resuelta. Su registro queda como historial y no se modifica.'}
+            </Alert>
           ) : (
             <AlertActionForm alert={alert} onRegistered={refresh} />
           )}

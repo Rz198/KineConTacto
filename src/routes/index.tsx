@@ -19,6 +19,9 @@ import { ProgresoPage } from '@/features/paciente/pages/ProgresoPage'
 import { RutinaPage } from '@/features/paciente/pages/RutinaPage'
 import { AccessDeniedPage } from '@/features/shared/pages/AccessDeniedPage'
 import { ComingSoonPage } from '@/features/shared/pages/ComingSoonPage'
+import { NuevoTicketPage } from '@/features/soporte/pages/NuevoTicketPage'
+import { SoportePage } from '@/features/soporte/pages/SoportePage'
+import { TicketDetallePage } from '@/features/soporte/pages/TicketDetallePage'
 import { NotFoundPage } from '@/features/shared/pages/NotFoundPage'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { KinesiologoLayout } from '@/layouts/KinesiologoLayout'
@@ -74,9 +77,9 @@ export const router = createBrowserRouter([
           { path: 'chat/:chatId', element: <ChatsPage /> },
           { path: 'alertas', element: <AlertasPage /> },
           { path: 'alertas/:alertId', element: <AlertaDetallePage /> },
-          { path: 'informes', element: <ComingSoonPage title="Informes" phase={3} /> },
-          { path: 'soporte', element: <ComingSoonPage title="Soporte" phase={3} /> },
-          { path: 'suscripcion', element: <ComingSoonPage title="Mi suscripción" phase={3} /> },
+          { path: 'soporte', element: <SoportePage role="kinesiologo" /> },
+          { path: 'soporte/nuevo', element: <NuevoTicketPage role="kinesiologo" /> },
+          { path: 'soporte/:ticketId', element: <TicketDetallePage role="kinesiologo" /> },
         ],
       },
     ],
@@ -95,7 +98,9 @@ export const router = createBrowserRouter([
           { path: 'progreso', element: <ProgresoPage /> },
           { path: 'chat', element: <ChatPage /> },
           { path: 'notificaciones', element: <ComingSoonPage title="Notificaciones" phase={4} /> },
-          { path: 'soporte', element: <ComingSoonPage title="Soporte" phase={4} /> },
+          { path: 'soporte', element: <SoportePage role="paciente" /> },
+          { path: 'soporte/nuevo', element: <NuevoTicketPage role="paciente" /> },
+          { path: 'soporte/:ticketId', element: <TicketDetallePage role="paciente" /> },
           { path: 'cuenta', element: <ComingSoonPage title="Mi cuenta y privacidad" phase={4} /> },
         ],
       },

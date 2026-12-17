@@ -163,7 +163,7 @@ Rutas nuevas: `/paciente/chat`, `/kinesiologo/chat`, `/kinesiologo/chat/:chatId`
 
 **Primer acceso (ambos roles).** Entra a «Chat» → aviso de privacidad a pantalla completa (texto del requisito) → «Entiendo y acepto» → se guarda fecha y versión → ve el chat. Puede releerlo con el ícono de escudo.
 
-**Paciente envía una molestia desde Progreso.** Mi progreso → «Reportar molestia» → escribe, elige dolor NRS y (opcional) ejercicio → Enviar → el servidor crea mensaje + alerta + auditoría → el paciente ve en su chat la tarjeta «Alerta de dolor alto · Alerta automática · Alerta enviada desde Progreso» con su texto original, fecha y hora exacta, ejercicio, dolor y enlace «Ver mi progreso». Si el dolor ≥ 9 o hay palabras de alarma, se muestra la recomendación de contactar de inmediato / urgencias.
+**Paciente envía una molestia desde Progreso.** Mi progreso → «Reportar molestia» → escribe, elige dolor EVA y (opcional) ejercicio → Enviar → el servidor crea mensaje + alerta + auditoría → el paciente ve en su chat la tarjeta «Alerta de dolor alto · Alerta automática · Alerta enviada desde Progreso» con su texto original, fecha y hora exacta, ejercicio, dolor y enlace «Ver mi progreso». Si el dolor ≥ 9 o hay palabras de alarma, se muestra la recomendación de contactar de inmediato / urgencias.
 
 **Kinesiólogo recibe.** Insignia en «Alertas» y «Chat» → en la lista, el paciente aparece arriba con «Alerta de dolor» destacada → al abrir la conversación se marcan leídos los mensajes y la alerta pasa de pendiente a revisada (se conserva en el historial) → desde la tarjeta, «Ver y registrar acciones».
 
@@ -189,12 +189,12 @@ Resumen de qué hay en cada capa (rutas relativas a `src/`):
 ### Supuestos que tomé
 
 1. **Un solo kinesiólogo tratante por paciente** (el de la ficha). Con varios, `chats` necesita una fila por pareja o un chat de equipo.
-2. **Umbrales de dolor provisionales**: alto desde 7/10, crítico desde 9/10, escala NRS 0–10 (`lib/pain.ts`). Severidad alta si el dolor es alto o hay síntomas de alarma, media si hay dolor, baja en los demás casos.
+2. **Umbrales de dolor provisionales**: alto desde 7/10, crítico desde 9/10, escala EVA 0–10 (`lib/pain.ts`). Severidad alta si el dolor es alto o hay síntomas de alarma, media si hay dolor, baja en los demás casos.
 3. **Palabras de alarma** (regla simple por palabras clave) para detectar síntomas como dolor en el pecho o falta de aire. Es una ayuda, no un diagnóstico, y puede fallar en ambos sentidos.
 4. **Las alertas de reglas** (inactividad, riesgo de abandono) llegan solo al kinesiólogo; **no** se publican en el chat del paciente.
 5. **Sondeo cada 6 s** en lugar de tiempo real.
 6. **Audio en memoria** en la versión simulada (se pierde al recargar); formato `audio/webm` del navegador.
-7. **Informes**: no incluidos aquí. Quedan como la siguiente fase y se alimentarán del historial de acciones de las alertas.
+7. **Informes**: no se generarán. La información de avance ya está en el resumen de seguimiento de la ficha del paciente y el historial de acciones de las alertas.
 
 ### Por confirmar con el equipo clínico
 

@@ -1,16 +1,19 @@
 import { isoToday, normalizeText } from '@/lib/format'
 import { hasErrors, validateAlertAction, STATUS_ACTIONS } from '@/features/kinesiologo/alerts/validation'
-import type {
-  AlertAction,
-  AlertActionInput,
-  AlertFilters,
-  AlertSeverity,
-  AlertSummary,
-  ClinicalAlert,
+import {
+  alertGroupOf,
+  isUrgentAlert,
+  type AlertAction,
+  type AlertActionInput,
+  type AlertFilters,
+  type AlertSeverity,
+  type AlertSummary,
+  type ClinicalAlert,
+  type FollowUpReminder,
 } from '@/types/alert'
 import type { AlertStatus } from '@/types/chat'
 import { ApiError } from '../http'
-import { appendMessage, authorizeChat, findAccount, getStore, nextId, openAlert, recordAudit, reopenDuePostponed } from './chatStore'
+import { appendMessage, authorizeChat, findAccount, getStore, listRemindersFor, nextId, openAlert, recordAudit, reopenDuePostponed, runFollowUpRound } from './chatStore'
 import { assertMockSession } from './session'
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -34,16 +37,18 @@ const STATUS_ORDER: Record<AlertStatus, number> = { pending: 0, reviewed: 1, esc
 const SEVERITY_ORDER: Record<AlertSeverity, number> = { alta: 0, media: 1, baja: 2 }
 
 function copy(alert: ClinicalAlert): ClinicalAlert {
-  return { ...alert, actions: alert.actions.map((a) => ({ ...a })) }
+  return { ...alert, followUp: alert.followUp ? { ...alert.followUp } : null, actions: alert.actions.map((a) => ({ ...a })) }
 }
 
 export async function mockListAlerts(filters: AlertFilters): Promise<ClinicalAlert[]> {
   const user = kinesiologist()
   await delay(300)
   reopenDuePostponed()
+  runFollowUpRound()
   const search = normalizeText(filters.search)
   return getStore()
     .alerts.filter((alert) => {
+      if (alertGroupOf(alert.type) !== filters.group) return false
       if (!authorizedFor(user.id, alert.chatId)) return false
       if (filters.status === 'abiertas' ? alert.status === 'resolved' : filters.status !== 'todas' && alert.status !== filters.status) return false
       if (filters.type !== 'todos' && alert.type !== filters.type) return false
@@ -53,6 +58,7 @@ export async function mockListAlerts(filters: AlertFilters): Promise<ClinicalAle
       (a, b) =>
         STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
         SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
+        (b.followUp?.daysInactive ?? 0) - (a.followUp?.daysInactive ?? 0) ||
         b.createdAt.localeCompare(a.createdAt),
     )
     .map(copy)
@@ -71,6 +77,7 @@ export async function mockGetAlert(alertId: string): Promise<ClinicalAlert> {
   const user = kinesiologist()
   await delay(250)
   reopenDuePostponed()
+  runFollowUpRound()
   return copy(ownedAlert(user.id, alertId))
 }
 
@@ -124,11 +131,22 @@ export async function mockGetAlertSummary(): Promise<AlertSummary> {
   const user = kinesiologist()
   await delay(80)
   reopenDuePostponed()
+  runFollowUpRound()
   const mine = getStore().alerts.filter((a) => authorizedFor(user.id, a.chatId))
+  const clinical = mine.filter((a) => alertGroupOf(a.type) === 'clinicas')
+  const waiting = new Set(listRemindersFor(user.id).filter((r) => r.respondedAt === null && !r.caseOpen).map((r) => r.patientId))
   return {
-    pending: mine.filter((a) => a.status === 'pending').length,
-    pendingHigh: mine.filter((a) => a.status === 'pending' && a.severity === 'alta').length,
-    postponed: mine.filter((a) => a.status === 'postponed').length,
-    escalated: mine.filter((a) => a.status === 'escalated').length,
+    pending: clinical.filter((a) => a.status === 'pending').length,
+    pendingHigh: clinical.filter((a) => a.status === 'pending' && isUrgentAlert(a)).length,
+    followUpOpen: mine.filter((a) => alertGroupOf(a.type) === 'seguimiento' && a.status !== 'resolved').length,
+    remindersAwaiting: waiting.size,
   }
+}
+
+/** Recordatorios automáticos que el sistema envió a los pacientes del kinesiólogo (últimos 14 días). */
+export async function mockListReminders(): Promise<FollowUpReminder[]> {
+  const user = kinesiologist()
+  await delay(200)
+  runFollowUpRound()
+  return listRemindersFor(user.id)
 }

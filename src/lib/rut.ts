@@ -36,3 +36,15 @@ export function isValidRut(value: string): boolean {
   if (clean.length < 2) return false
   return computeRutDv(clean.slice(0, -1)) === clean.slice(-1)
 }
+
+/** Da formato mientras se escribe (máximo 9 caracteres: 8 dígitos + verificador). */
+export function formatRutInput(value: string): string {
+  return formatRut(normalizeRut(value).slice(0, 9))
+}
+
+/** Forma para enviar a la API: sin puntos y con guion (12345678-5). */
+export function toApiRut(value: string): string {
+  const clean = normalizeRut(value)
+  if (clean.length < 2) return clean
+  return `${clean.slice(0, -1)}-${clean.slice(-1)}`
+}

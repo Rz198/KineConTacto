@@ -16,11 +16,13 @@ import { env } from '@/lib/env'
 import { getFirstName, isoToday } from '@/lib/format'
 import { paths } from '@/routes/paths'
 import { ApiError } from '@/services/http'
+import { listOwnExercises } from '@/services/exerciseLibraryService'
 import { getExerciseCatalog, getPlanEditor, savePlan } from '@/services/planService'
+import type { OwnExercise } from '@/types/exerciseLibrary'
 import { PLAN_LIMITS, type CatalogExercise, type PlanDetail, type PlanEditorData } from '@/types/plan'
-import type { ExerciseId } from '@/types/vision'
-import { CatalogPanel } from '../components/plan/CatalogPanel'
+import { CatalogPanel, type CatalogTab } from '../components/plan/CatalogPanel'
 import { DemoDialog } from '../components/plan/DemoDialog'
+import { OwnVideosPanel } from '../components/plan/OwnVideosPanel'
 import {
   draftToInput,
   isDirty,
@@ -32,6 +34,7 @@ import {
   type PlanErrors,
 } from '../components/plan/planForm'
 import { SelectedExerciseRow } from '../components/plan/SelectedExerciseRow'
+import { UploadExerciseDialog } from '../components/plan/UploadExerciseDialog'
 
 const EMPTY_ERRORS: PlanErrors = { byItem: {} }
 
@@ -62,9 +65,16 @@ function PlanEditor({ data, catalog }: PlanEditorProps) {
   const [announcement, setAnnouncement] = useState('')
   const [savedVersion, setSavedVersion] = useState<number | null>(null)
   const [demo, setDemo] = useState<CatalogExercise | null>(null)
+  const [tab, setTab] = useState<CatalogTab>('catalogo')
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null)
+  const ownQuery = useQuery({ queryKey: ['own-exercises'], queryFn: listOwnExercises, refetchOnWindowFocus: false })
 
   const byId = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise])), [catalog])
-  const unitOf = (id: ExerciseId) => byId.get(id)?.unit ?? '°'
+  const unitOf = (id: string) => {
+    const exercise = byId.get(id)
+    return exercise ? exercise.unit : '°'
+  }
   const addedIds = useMemo(() => new Set(draft.items.map((item) => item.exerciseId)), [draft.items])
   const dirty = isDirty(draft, saved)
 
@@ -89,6 +99,8 @@ function PlanEditor({ data, catalog }: PlanEditorProps) {
       void queryClient.invalidateQueries({ queryKey: ['patient-record', patientId] })
       void queryClient.invalidateQueries({ queryKey: ['plan-editor', patientId] })
       void queryClient.invalidateQueries({ queryKey: ['exercise-catalog', patientId] })
+      // Cuántos pacientes usan cada video propio (impide volverlo borrador o eliminarlo mientras esté en un plan).
+      void queryClient.invalidateQueries({ queryKey: ['own-exercises'] })
       // La rutina y el resumen del paciente salen de este mismo plan.
       void queryClient.invalidateQueries({ queryKey: ['routine'] })
       void queryClient.invalidateQueries({ queryKey: ['treatment-summary'] })
@@ -112,13 +124,21 @@ function PlanEditor({ data, catalog }: PlanEditorProps) {
     setAnnouncement(`Agregaste ${exercise.name} al plan.`)
   }
 
-  function removeExercise(id: ExerciseId) {
+  function onUploaded(exercise: OwnExercise) {
+    setUploadOpen(false)
+    setTab('videos')
+    const state = exercise.status === 'aprobado' ? 'aprobado' : 'guardado como borrador'
+    setUploadNotice(`Subiste «${exercise.name}» (${state}).`)
+    setAnnouncement(`Ejercicio ${exercise.name} subido, ${state}.`)
+  }
+
+  function removeExercise(id: string) {
     const name = byId.get(id)?.name ?? 'El ejercicio'
     edit((current) => ({ ...current, items: current.items.filter((item) => item.exerciseId !== id) }))
     setAnnouncement(`Quitaste ${name} del plan.`)
   }
 
-  function changeItem(id: ExerciseId, field: ItemField, value: string) {
+  function changeItem(id: string, field: ItemField, value: string) {
     edit((current) => ({
       ...current,
       items: current.items.map((item) => {
@@ -259,12 +279,38 @@ function PlanEditor({ data, catalog }: PlanEditorProps) {
           exercises={catalog}
           addedIds={addedIds}
           lastPain={data.lastPain}
+          tab={tab}
+          onTabChange={(next) => {
+            setTab(next)
+            setUploadNotice(null)
+          }}
+          onUpload={() => setUploadOpen(true)}
+          ownCount={ownQuery.data ? ownQuery.data.exercises.length : null}
+          videosTab={
+            <OwnVideosPanel
+              query={ownQuery}
+              catalog={catalog}
+              addedIds={addedIds}
+              notice={uploadNotice}
+              onUpload={() => setUploadOpen(true)}
+              onAdd={addExercise}
+              onShowDemo={setDemo}
+            />
+          }
           onAdd={addExercise}
           onShowDemo={setDemo}
         />
       </div>
 
       <DemoDialog exercise={demo} onClose={() => setDemo(null)} />
+      <UploadExerciseDialog
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        patientId={patientId}
+        patientName={patientName}
+        consent={data.consent}
+        onUploaded={onUploaded}
+      />
 
       <Dialog
         open={blocker.state === 'blocked'}

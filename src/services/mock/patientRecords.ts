@@ -3,6 +3,7 @@ import type {
   ClinicalComment,
   ClinicalIndicators,
   Difficulty,
+  PainCheckIn,
   PainTrend,
   PatientRecord,
   PlanStatus,
@@ -16,11 +17,12 @@ import type {
 import type { Patient, PatientStatus } from '@/types/patient'
 import type { TreatmentGoal } from '@/types/treatment'
 import { ApiError } from '../http'
-import { buildPatients } from './patients'
+import { buildPatients, seedDiagnosisOf } from './patients'
+import { getRecordEdits } from './recordState'
 import { assertMockSession } from './session'
 import { sampleVideoFor } from './catalog'
 import { getSavedPlan, summarizeSavedPlan } from './planState'
-import { getSubmittedSessionLogs, getSubmittedVideos } from './sessionState'
+import { getSubmittedPainCheckIns, getSubmittedSessionLogs, getSubmittedVideos } from './sessionState'
 import { getVideoStatusOverride } from './videoState'
 import { mockAnalysisFor } from './videoAnalysis'
 
@@ -57,13 +59,13 @@ interface Profile {
 
 // Mismo orden que la lista de pacientes (PAC-001 … PAC-014).
 const profiles: Profile[] = [
-  { sessions: 4, painFrom: 6, painTo: 4, pace: 2, gaps: [1, 1, 6], daysInactive: 1, videos: ['revisado'], comments: 1, side: 'derecho', frequency: 4 },
+  { sessions: 4, painFrom: 6, painTo: 4, pace: 2, gaps: [1, 1, 6], daysInactive: 4, videos: ['revisado'], comments: 1, side: 'derecho', frequency: 4 },
   { sessions: 6, partial: [2], painFrom: 5, painTo: 2, pace: 2, daysInactive: 1, videos: ['pendiente-revision', 'revisado'], comments: 1, side: 'izquierdo', frequency: 4 },
   { sessions: 5, skipped: [1], painFrom: 6, painTo: 8, pace: 3, daysInactive: 2, videos: ['pendiente-revision', 'pendiente-revision', 'revisado'], comments: 2, side: 'derecho', frequency: 4 },
   { sessions: 7, partial: [4], painFrom: 6, painTo: 3, pace: 2, daysInactive: 1, videos: ['pendiente-revision', 'nueva-grabacion'], comments: 2, side: 'derecho', frequency: 4 },
   { sessions: 3, skipped: [1], painFrom: 5, painTo: 5, pace: 4, daysInactive: 5, videos: [], comments: 1, side: 'izquierdo', frequency: 4 },
   { sessions: 8, painFrom: 5, painTo: 2, pace: 2, daysInactive: 0, videos: ['procesando', 'revisado'], comments: 1, side: 'izquierdo', frequency: 4 },
-  { sessions: 5, partial: [3], painFrom: 4, painTo: 3, pace: 3, daysInactive: 2, videos: ['revisado'], comments: 1, side: 'derecho', frequency: 3 },
+  { sessions: 5, partial: [3], painFrom: 4, painTo: 3, pace: 3, daysInactive: 8, videos: ['revisado'], comments: 1, side: 'derecho', frequency: 3 },
   { sessions: 2, painFrom: 3, painTo: 2, pace: 2, daysInactive: 1, videos: [], comments: 0, side: 'izquierdo', frequency: 4 },
   { sessions: 4, skipped: [2, 3], painFrom: 5, painTo: 5, pace: 4, daysInactive: 42, videos: ['revisado'], comments: 2, side: 'derecho', frequency: 4 },
   { sessions: 5, skipped: [4], painFrom: 6, painTo: 6, pace: 3, daysInactive: 35, videos: [], comments: 1, side: 'izquierdo', frequency: 3 },
@@ -185,6 +187,22 @@ function buildSessions(profile: Profile, today: string): SessionLog[] {
   return sessions.reverse() // más recientes primero
 }
 
+/**
+ * Dolor marcado antes de la rutina en los días con sesión (uno por día). Parte un poco más alto o igual que el
+ * dolor con que terminó la sesión, con pequeñas variaciones, como suele ocurrir.
+ */
+function buildPainCheckIns(sessions: SessionLog[]): PainCheckIn[] {
+  const delta = [1, 0, 2, 1, 0]
+  return sessions
+    .filter((s) => s.status !== 'omitida' && s.pain !== null)
+    .map((s, i): PainCheckIn => ({
+      id: `chk-${s.id}`,
+      date: s.date,
+      recordedAt: `${s.date}T08:30:00`,
+      pain: Math.min(10, Math.max(0, (s.pain ?? 0) + (delta[i % delta.length] ?? 0))),
+    }))
+}
+
 function buildWeeklyAdherence(
   sessions: SessionLog[],
   status: PatientStatus,
@@ -267,9 +285,14 @@ function buildGoals(completed: number, status: PatientStatus, today: string): Tr
 
 function buildRecord(patient: Patient, index: number, profile: Profile): PatientRecord {
   const today = isoToday()
-  const info = diagnosisInfo[patient.diagnosis] ?? fallbackInfo
+  const edits = getRecordEdits(patient.id)
+  const clinical = edits?.clinical
+  // Los datos de ejemplo se eligen por el diagnóstico original: editar el diagnóstico no debe cambiarlos.
+  const info = diagnosisInfo[seedDiagnosisOf(patient.id) ?? patient.diagnosis] ?? fallbackInfo
   // Las sesiones enviadas en esta visita (si las hay) van primero: todo lo demás se deriva de ellas.
-  const sessions = [...getSubmittedSessionLogs(patient.id), ...buildSessions(profile, today)]
+  const seededSessions = buildSessions(profile, today)
+  const sessions = [...getSubmittedSessionLogs(patient.id), ...seededSessions]
+  const painCheckIns = [...getSubmittedPainCheckIns(patient.id), ...buildPainCheckIns(seededSessions)]
   const completed = sessions.filter((s) => s.status === 'completada').length
   const firstDate = sessions[sessions.length - 1]?.date ?? today
   const lastActivity = sessions[0]?.date ?? null
@@ -346,20 +369,25 @@ function buildRecord(patient: Patient, index: number, profile: Profile): Patient
   const emailName = normalizeText(patient.fullName).replace(/\s+/g, '.')
   return {
     patient,
-    contact: { email: `${emailName}@correo.demo`, phone: `+56 9 5550 ${String(1000 + index * 37).padStart(4, '0')}` },
+    contact: clinical
+      ? { email: clinical.email, phone: clinical.phone }
+      : { email: `${emailName}@correo.demo`, phone: `+56 9 5550 ${String(1000 + index * 37).padStart(4, '0')}` },
     referral: {
-      reason: info.reason,
-      referredBy: REFERRERS[index % REFERRERS.length] ?? 'Consulta directa',
-      affectedSide: profile.side,
-      onsetDate: addDays(firstDate, -(30 + index * 7)),
+      reason: clinical?.reason ?? info.reason,
+      referredBy: clinical?.referredBy ?? REFERRERS[index % REFERRERS.length] ?? 'Consulta directa',
+      affectedSide: clinical?.affectedSide ?? profile.side,
+      onsetDate: clinical?.onsetDate ?? addDays(firstDate, -(30 + index * 7)),
     },
-    background: info.background,
-    precautions: info.precautions,
+    background: [...(clinical?.background ?? info.background)],
+    precautions: [...(edits?.precautions ?? info.precautions)],
     plan,
-    goals: buildGoals(completed, patient.status, today),
+    goals: edits?.goals ? edits.goals.map((goal) => ({ ...goal })) : buildGoals(completed, patient.status, today),
+    audit: { ...(edits?.audit ?? {}) },
+    planHistory: [...(edits?.history ?? [])],
     indicators,
     weeklyAdherence: weeks,
     sessions,
+    painCheckIns,
     videos,
     comments,
   }

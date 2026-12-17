@@ -11,7 +11,7 @@ export function AuthLayout() {
       <aside className="relative hidden overflow-hidden bg-linear-to-br from-brand-900 to-brand-700 p-12 lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden="true" className="absolute -right-24 -top-24 size-80 rounded-full bg-leaf-300/10" />
         <div aria-hidden="true" className="absolute -bottom-32 -left-20 size-96 rounded-full bg-leaf-300/10" />
-        <Logo tone="light" className="relative" />
+        <Logo tone="light" variant="full" className="relative w-44" />
         <div className="relative max-w-md">
           <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-leaf-300">
             Plataforma de rehabilitación
@@ -28,8 +28,8 @@ export function AuthLayout() {
 
       <main id="contenido" className="flex min-h-dvh items-center justify-center p-6">
         <div className="w-full max-w-[440px]">
-          <div className="mb-8 lg:hidden">
-            <Logo />
+          <div className="mb-8 flex justify-center lg:hidden">
+            <Logo variant="full" className="w-28" />
           </div>
           <Outlet />
         </div>

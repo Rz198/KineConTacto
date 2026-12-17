@@ -2,7 +2,7 @@ export type GoalStatus = 'pendiente' | 'en-curso' | 'cumplida'
 
 export const goalStatusLabels: Record<GoalStatus, string> = {
   pendiente: 'Pendiente',
-  'en-curso': 'En curso',
+  'en-curso': 'En progreso',
   cumplida: 'Cumplida',
 }
 

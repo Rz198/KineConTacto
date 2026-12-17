@@ -1,4 +1,5 @@
 import type { AuthUser } from '@/types'
+import type { DemoLoginInput, LoginInput } from '../authService'
 import { ApiError } from '../http'
 import { mockAccounts, type MockAccount } from './accounts'
 import { assertMockSession, clearMockSession, readMockSession, saveMockSession } from './session'
@@ -15,11 +16,24 @@ function toUser(account: MockAccount): AuthUser {
   }
 }
 
-/** Simula POST /auth/login. Mensaje genérico: no revela si falló correo o contraseña. */
-export async function mockLogin(input: { email: string; password: string }): Promise<AuthUser> {
+/**
+ * Simula POST /auth/login. Mensaje genérico: no revela si falló el correo o la contraseña.
+ * El acceso de demostración (`demo`) entra con la cuenta de prueba del rol elegido.
+ */
+export async function mockLogin(input: LoginInput | DemoLoginInput): Promise<AuthUser> {
   await delay(600)
+
+  if ('demo' in input) {
+    const demoAccount = mockAccounts.find((a) => a.role === input.role)
+    if (!demoAccount) throw new ApiError('No hay una cuenta de demostración para este perfil.', 404)
+    saveMockSession(demoAccount.id)
+    return toUser(demoAccount)
+  }
+
   const email = input.email.trim().toLowerCase()
-  const account = mockAccounts.find((a) => a.email.toLowerCase() === email && a.password === input.password)
+  const account = mockAccounts.find(
+    (a) => a.role === input.role && a.email.toLowerCase() === email && a.password === input.password,
+  )
   if (!account) throw new ApiError('Correo o contraseña incorrectos.', 401)
   saveMockSession(account.id)
   return toUser(account)

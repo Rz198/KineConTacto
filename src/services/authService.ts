@@ -1,10 +1,18 @@
 import { env } from '@/lib/env'
-import type { AuthUser } from '@/types'
+import type { AuthUser, Role } from '@/types'
 import { ApiError, http } from './http'
 
+/** Paciente y kinesiólogo ingresan con correo y contraseña. */
 export interface LoginInput {
+  role: Role
   email: string
   password: string
+}
+
+/** Acceso de demostración (sin credenciales). Solo existe con datos simulados. */
+export interface DemoLoginInput {
+  role: Role
+  demo: true
 }
 
 export interface ResetPasswordInput {
@@ -18,11 +26,13 @@ export interface ResetPasswordInput {
  * - Con VITE_USE_MOCKS=false llama a la API REST (el backend responde con la
  *   cookie de sesión HttpOnly; el frontend nunca guarda tokens).
  */
-export async function login(input: LoginInput): Promise<AuthUser> {
+export async function login(input: LoginInput | DemoLoginInput): Promise<AuthUser> {
   if (env.useMocks) {
     const { mockLogin } = await import('./mock/auth')
     return mockLogin(input)
   }
+  // Con la API real nunca se entra sin credenciales.
+  if ('demo' in input) throw new ApiError('Escribe tus credenciales para ingresar.', 400)
   // Un 401 aquí significa "credenciales incorrectas", no "sesión expirada".
   return http.post<AuthUser>('/auth/login', input, { skipUnauthorizedHandler: true })
 }

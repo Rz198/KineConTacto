@@ -20,6 +20,7 @@ export function validateEmail(email: string): string | undefined {
   return undefined
 }
 
+/** Paciente y kinesiólogo ingresan con correo y contraseña. */
 export function validateLogin(email: string, password: string): LoginErrors {
   const errors: LoginErrors = {}
   const emailError = validateEmail(email)

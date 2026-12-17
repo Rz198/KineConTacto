@@ -1,8 +1,6 @@
 import {
   Bell,
-  CreditCard,
   Dumbbell,
-  FileText,
   House,
   LifeBuoy,
   MessageCircle,
@@ -35,9 +33,7 @@ export const kinesiologoNav: NavItem[] = [
   { to: paths.kine.videos, label: 'Videos por revisar', icon: Video },
   { to: paths.kine.chat, label: 'Chat', icon: MessageCircle },
   { to: paths.kine.alertas, label: 'Alertas y seguimiento', icon: Bell },
-  { to: paths.kine.informes, label: 'Informes', icon: FileText },
   { to: paths.kine.soporte, label: 'Soporte', icon: LifeBuoy },
-  { to: paths.kine.suscripcion, label: 'Mi suscripción', icon: CreditCard },
 ]
 
 /** PWA del paciente. Los marcados "primary" van en la barra inferior. */

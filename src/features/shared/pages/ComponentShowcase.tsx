@@ -120,7 +120,7 @@ export default function ComponentShowcase() {
           </div>
           <div className="flex items-center gap-3">
             <Avatar name="Dra. Camila Rojas" size="lg" />
-            <Avatar name="Martín Soto" />
+            <Avatar name="Antonia Muñóz" />
             <Avatar name="Josefina Araya" size="sm" />
           </div>
         </div>

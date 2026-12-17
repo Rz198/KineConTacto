@@ -11,7 +11,7 @@ interface PainScaleProps {
   legend?: string
 }
 
-/** Escala numérica de dolor (NRS, 0–10) con botones grandes. Es un grupo de opciones: se maneja con flechas. */
+/** Escala numérica de dolor (EVA, 0–10) con botones grandes. Es un grupo de opciones: se maneja con flechas. */
 export function PainScale({ value, onChange, error, legend = '¿Cuánto dolor sentiste al terminar?' }: PainScaleProps) {
   const name = useId()
   const errorId = `${name}-error`
@@ -20,7 +20,9 @@ export function PainScale({ value, onChange, error, legend = '¿Cuánto dolor se
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
       <legend className="text-sm font-semibold text-brand-900">{legend}</legend>
-      <p className="mt-1 text-sm text-ink-soft">0 es sin dolor y 10 es el peor dolor que puedas imaginar.</p>
+      <p className="mt-1 text-sm text-ink-soft">
+        Escala de dolor (EVA): 0 es sin dolor y 10 es el peor dolor que puedas imaginar.
+      </p>
       <div className="mt-3 grid grid-cols-6 gap-2">
         {Array.from({ length: 11 }, (_, n) => (
           <label key={n} className="relative">

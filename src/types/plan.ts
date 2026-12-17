@@ -1,14 +1,16 @@
-import type { PlanStatus } from './clinical'
-import type { ExerciseId } from './vision'
+import type { AffectedSide, PlanStatus } from './clinical'
+import type { PatientConsent } from './exerciseLibrary'
+import type { ExerciseRegion, ExerciseVisibility } from './exerciseLibrary'
 
 // ── Catálogo de ejercicios ─────────────────────────────────────────────────────
 
-export type ExerciseCategory = 'movilidad' | 'fortalecimiento' | 'control-escapular'
+export type ExerciseCategory = 'movilidad' | 'fortalecimiento' | 'control-escapular' | 'personalizado'
 
 export const exerciseCategoryLabels: Record<ExerciseCategory, string> = {
   movilidad: 'Movilidad',
   fortalecimiento: 'Fortalecimiento',
   'control-escapular': 'Control escapular',
+  personalizado: 'Video propio',
 }
 
 export type ExerciseIntensity = 'baja' | 'media' | 'alta'
@@ -40,17 +42,30 @@ export interface ExerciseRecommendation {
   reasons: string[]
 }
 
+/** De dónde viene un ejercicio del catálogo: del sistema o subido por el kinesiólogo autenticado. */
+export type ExerciseOrigin = 'base' | 'propio'
+
 export interface CatalogExercise {
-  /** El mismo identificador que usa el seguimiento por cámara del paciente. */
-  id: ExerciseId
+  /** En los ejercicios del sistema es el mismo identificador que usa el seguimiento por cámara del paciente. */
+  id: string
+  origin: ExerciseOrigin
   name: string
   summary: string
   category: ExerciseCategory
-  intensity: ExerciseIntensity
+  /** Los videos propios no declaran intensidad. */
+  intensity: ExerciseIntensity | null
   stages: TreatmentStage[]
+  /** Con falso, el paciente solo ve el video (sin cámara ni evaluación automática). */
+  supportsAiTracking: boolean
+  /** Solo en ejercicios propios. */
+  region?: ExerciseRegion
+  precautions?: string
+  visibility?: ExerciseVisibility
+  patientId?: string | null
   /** Pasos para hacerlo bien (acompañan al video para quien no puede verlo). */
   instructions: string[]
-  unit: '°' | 'cm'
+  /** Unidad de la meta del movimiento; null si el ejercicio no tiene seguimiento por cámara. */
+  unit: '°' | 'cm' | null
   /** Valores con los que se agrega al plan. */
   defaults: { sets: number; reps: number; daysPerWeek: number; target: number }
   demoVideo?: DemoVideo
@@ -62,15 +77,17 @@ export interface ExerciseCatalog {
   exercises: CatalogExercise[]
 }
 
+
 // ── Plan terapéutico ───────────────────────────────────────────────────────────
 
 /** Un ejercicio indicado dentro del plan, con su dosificación. */
 export interface PlanExerciseItem {
-  exerciseId: ExerciseId
+  /** Ejercicio del sistema o propio del kinesiólogo. */
+  exerciseId: string
   sets: number
   reps: number
   daysPerWeek: number
-  /** Meta del movimiento en la unidad del ejercicio. */
+  /** Meta del movimiento en la unidad del ejercicio (0 si el ejercicio no tiene seguimiento por cámara). */
   target: number
 }
 
@@ -83,6 +100,8 @@ export interface PlanDetail {
   totalSessions: number
   status: PlanStatus
   version: number
+  /** Duración indicada por el kinesiólogo (semanas); si falta, se deduce de las sesiones y la frecuencia. */
+  durationWeeks?: number
   items: PlanExerciseItem[]
 }
 
@@ -90,9 +109,11 @@ export interface PlanDetail {
 export interface PlanEditorData {
   patientId: string
   patientName: string
-  affectedSide: 'derecho' | 'izquierdo'
+  affectedSide: AffectedSide
   precautions: string[]
-  /** Último dolor registrado (NRS 0–10); null si nunca lo registró. */
+  /** Consentimiento informado digital del paciente. */
+  consent: PatientConsent
+  /** Último dolor registrado (EVA 0–10); null si nunca lo registró. */
   lastPain: number | null
   plan: PlanDetail | null
 }

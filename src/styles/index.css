@@ -29,6 +29,9 @@
   --color-canvas: #f4faf8; /* derivado: fondo general de la app */
   --color-line: #d3e4de; /* derivado: bordes */
 
+  /* Logo (color del símbolo y del nombre en la imagen de marca) */
+  --color-logo: #386674;
+
   /* Texto */
   --color-ink: #1b2b2a; /* derivado: texto principal */
   --color-ink-soft: #4a5a58; /* gris neutro para texto secundario (7:1) */

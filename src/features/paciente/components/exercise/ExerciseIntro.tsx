@@ -142,7 +142,7 @@ export function ExerciseIntro({ exercise, spec, status, onRequestCamera }: Exerc
         <p className="flex items-center justify-center gap-2 text-center text-xs text-ink-soft">
           <Lock className="size-3.5" aria-hidden="true" />
           Este ejercicio necesita la cámara para guiarte.{' '}
-          <Link to={paths.paciente.soporte} className="font-semibold text-brand-700 underline underline-offset-2">
+          <Link to={`${paths.paciente.soporteNuevo}?categoria=camara`} className="font-semibold text-brand-700 underline underline-offset-2">
             ¿Necesitas ayuda?
           </Link>
         </p>

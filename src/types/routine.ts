@@ -1,4 +1,4 @@
-import type { Difficulty } from './clinical'
+import type { Difficulty, PainCheckIn } from './clinical'
 import type { DemoVideo } from './plan'
 import type { ExerciseId, VideoAnalysis } from './vision'
 
@@ -7,16 +7,20 @@ export type RoutineStatus = 'pendiente' | 'completado'
 /** Ejercicio indicado en el plan del paciente, tal como lo ve en "Mi rutina". */
 export interface RoutineExercise {
   id: string
-  /** Qué reglas de seguimiento por cámara le corresponden. */
-  specId: ExerciseId
+  /** Qué reglas de seguimiento por cámara le corresponden; null = ejercicio de solo demostración (sin cámara). */
+  specId: ExerciseId | null
   name: string
   /** Una línea que explica el ejercicio. */
   summary: string
   sets: number
   reps: number
-  /** Objetivo del movimiento en la unidad del ejercicio. */
+  /** Objetivo del movimiento en la unidad del ejercicio (0 si no tiene seguimiento por cámara). */
   target: number
-  unit: '°' | 'cm'
+  unit: '°' | 'cm' | null
+  /** Pasos de "Cómo se hace". */
+  instructions: string[]
+  /** Precauciones y criterios de suspensión que indicó el kinesiólogo (ejercicios propios). */
+  precautions?: string
   estimatedMinutes: number
   status: RoutineStatus
   /** Video de una persona haciendo bien el ejercicio; ausente si ese ejercicio aún no tiene uno cargado. */
@@ -31,12 +35,16 @@ export interface Routine {
   completedCount: number
   /** El siguiente ejercicio pendiente, o null si ya terminó la rutina de hoy. */
   nextExerciseId: string | null
+  /** Dolor que marcó hoy antes de comenzar; null = todavía no lo registra y no puede empezar los ejercicios. */
+  todayPainCheckIn: PainCheckIn | null
+  /** Recordatorio automático por inactividad que aún no responde; null si no hay. Se apaga solo al retomar la actividad. */
+  followUpReminder: { sentAt: string; daysInactive: number } | null
 }
 
 /** Lo que se envía al terminar un ejercicio. */
 export interface ExerciseSessionSubmission {
   exerciseId: string
-  specId: ExerciseId
+  specId: ExerciseId | null
   exerciseName: string
   startedAt: string
   repsCompleted: number

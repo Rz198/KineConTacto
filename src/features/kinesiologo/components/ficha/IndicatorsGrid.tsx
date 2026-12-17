@@ -66,7 +66,7 @@ export function IndicatorsGrid({ record, onSeeVideos }: IndicatorsGridProps) {
 
       <MetricCard
         icon={Activity}
-        label="Último dolor (NRS)"
+        label="Último dolor (EVA)"
         value={
           ind.lastPain ? (
             <>

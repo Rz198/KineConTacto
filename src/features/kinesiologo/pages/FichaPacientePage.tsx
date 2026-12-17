@@ -1,16 +1,17 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChartLine, ClipboardList, UserX, Video } from 'lucide-react'
-import { GoalList } from '@/components/clinical/GoalList'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/StateViews'
 import { Tabs, type TabItem } from '@/components/ui/Tabs'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useAuthStore } from '@/features/auth/authStore'
 import { paths } from '@/routes/paths'
 import { ApiError } from '@/services/http'
 import { getPatientRecord } from '@/services/patientService'
 import type { PatientRecord } from '@/types/clinical'
 import { ReferralCard, PrecautionsCard } from '../components/ficha/ClinicalBackground'
+import { GoalsCard } from '../components/ficha/GoalsCard'
 import { IndicatorsGrid } from '../components/ficha/IndicatorsGrid'
 import { PainChart } from '../components/ficha/PainChart'
 import { PatientHeader } from '../components/ficha/PatientHeader'
@@ -43,6 +44,8 @@ function FichaSkeleton() {
 
 function Ficha({ record, tab, onTabChange }: { record: PatientRecord; tab: TabId; onTabChange: (tab: TabId) => void }) {
   const pending = record.indicators.pendingVideos
+  // Solo el kinesiólogo edita la ficha. El servidor lo vuelve a comprobar: esto solo decide qué botones se muestran.
+  const canEdit = useAuthStore((state) => state.user?.role === 'kinesiologo')
 
   const items: TabItem[] = [
     { id: 'resumen', label: 'Resumen', icon: ClipboardList },
@@ -76,23 +79,23 @@ function Ficha({ record, tab, onTabChange }: { record: PatientRecord; tab: TabId
             <div className="flex flex-col gap-6">
               <IndicatorsGrid record={record} onSeeVideos={() => onTabChange('videos')} />
               <div className="grid gap-6 lg:grid-cols-2">
-                <ReferralCard record={record} />
+                <ReferralCard record={record} canEdit={canEdit} />
                 <div className="flex flex-col gap-6">
-                  <PlanCard plan={record.plan} />
-                  <PrecautionsCard precautions={record.precautions} />
+                  <PlanCard record={record} canEdit={canEdit} />
+                  <PrecautionsCard record={record} canEdit={canEdit} />
                 </div>
               </div>
-              <GoalList goals={record.goals} eyebrow="Objetivos" title="Objetivos terapéuticos" />
+              <GoalsCard record={record} canEdit={canEdit} />
             </div>
           )}
 
           {tab === 'evolucion' && (
             <div className="flex flex-col gap-6">
               <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-                <PainChart sessions={record.sessions} />
+                <PainChart sessions={record.sessions} checkIns={record.painCheckIns} />
                 <WeeklyAdherenceCard weeks={record.weeklyAdherence} />
               </div>
-              <SessionHistory sessions={record.sessions} />
+              <SessionHistory sessions={record.sessions} checkIns={record.painCheckIns} />
             </div>
           )}
 

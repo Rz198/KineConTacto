@@ -1,6 +1,7 @@
 import { addDays, calcAge, isoToday, normalizeText } from '@/lib/format'
 import { buildRut, normalizeRut } from '@/lib/rut'
 import type { Patient, PatientFilters, PatientListResult, PatientSex, PatientStatus } from '@/types/patient'
+import { getRecordEdits } from './recordState'
 import { assertMockSession } from './session'
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -19,7 +20,7 @@ interface Seed {
 
 // Personas y RUT ficticios (el dígito verificador se calcula, pero no corresponden a personas reales).
 const seeds: Seed[] = [
-  { rutBody: 20456789, fullName: 'Martín Soto', birthDate: '1998-04-12', sex: 'masculino', status: 'activo', diagnosis: 'Síndrome de pinzamiento subacromial', lastOffset: -3, nextOffset: 4 },
+  { rutBody: 20456789, fullName: 'Antonia Muñóz', birthDate: '1998-04-12', sex: 'femenino', status: 'activo', diagnosis: 'Síndrome de pinzamiento subacromial', lastOffset: -3, nextOffset: 4 },
   { rutBody: 18234567, fullName: 'Josefina Araya', birthDate: '1996-09-30', sex: 'femenino', status: 'activo', diagnosis: 'Tendinopatía del manguito rotador', lastOffset: -2, nextOffset: 5 },
   { rutBody: 16789012, fullName: 'Diego Fuentes', birthDate: '1990-01-22', sex: 'masculino', status: 'activo', diagnosis: 'Capsulitis adhesiva', lastOffset: -6, nextOffset: 1 },
   { rutBody: 14567890, fullName: 'Carolina Muñoz', birthDate: '1985-06-08', sex: 'femenino', status: 'activo', diagnosis: 'Lesión del manguito rotador (postquirúrgico)', lastOffset: -1, nextOffset: 7 },
@@ -38,17 +39,27 @@ const seeds: Seed[] = [
 /** Las fechas de cita son relativas a "hoy" para que la demostración siempre se vea vigente. */
 export function buildPatients(): Patient[] {
   const today = isoToday()
-  return seeds.map((seed, index) => ({
-    id: `PAC-${String(index + 1).padStart(3, '0')}`,
-    rut: buildRut(seed.rutBody),
-    fullName: seed.fullName,
-    age: calcAge(seed.birthDate),
-    sex: seed.sex,
-    status: seed.status,
-    diagnosis: seed.diagnosis,
-    lastAppointment: seed.lastOffset === null ? null : addDays(today, seed.lastOffset),
-    nextAppointment: seed.nextOffset === null ? null : addDays(today, seed.nextOffset),
-  }))
+  return seeds.map((seed, index) => {
+    const id = `PAC-${String(index + 1).padStart(3, '0')}`
+    return {
+      id,
+      rut: buildRut(seed.rutBody),
+      fullName: seed.fullName,
+      age: calcAge(seed.birthDate),
+      sex: seed.sex,
+      status: seed.status,
+      // Si el kinesiólogo corrigió el diagnóstico en la ficha, la lista y el encabezado muestran el nuevo.
+      diagnosis: getRecordEdits(id)?.clinical?.diagnosis ?? seed.diagnosis,
+      lastAppointment: seed.lastOffset === null ? null : addDays(today, seed.lastOffset),
+      nextAppointment: seed.nextOffset === null ? null : addDays(today, seed.nextOffset),
+    }
+  })
+}
+
+/** Diagnóstico con el que parte el paciente (sirve para elegir sus datos de ejemplo aunque se haya editado). */
+export function seedDiagnosisOf(patientId: string): string | undefined {
+  const index = Number(patientId.replace('PAC-', '')) - 1
+  return seeds[index]?.diagnosis
 }
 
 function matchesSearch(patient: Patient, search: string): boolean {
