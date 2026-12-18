@@ -80,7 +80,7 @@ export interface OwnExercise {
   patientId: string | null
   patientName: string | null
   status: ExerciseApproval
-  /** Siempre falso en estos ejercicios: solo muestran el video (sin cámara ni reglas biomecánicas). */
+  /** Siempre falso en estos ejercicios: no tienen reglas biomecánicas: el paciente se graba como respaldo, sin análisis de visión computacional. */
   supportsAiTracking: false
   video: {
     fileName: string

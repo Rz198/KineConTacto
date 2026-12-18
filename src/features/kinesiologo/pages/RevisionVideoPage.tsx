@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, VideoOff } from 'lucide-react'
+import { Alert } from '@/components/ui/Alert'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/StateViews'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -126,6 +127,12 @@ export function RevisionVideoPage() {
           <VideoPlayer key={video.id} video={video} patientName={patient.fullName} videoRef={videoRef} />
           <VideoMeta detail={detail} />
           {detail.analysis && <AnalysisCard analysis={detail.analysis} onSeek={seek} />}
+          {video.withoutAnalysis && (
+            <Alert tone="info" title="Sin análisis automático" className="mt-4">
+              Es una grabación de respaldo de un ejercicio sin seguimiento por cámara: no se midió el movimiento ni se
+              contaron repeticiones. Revisa la ejecución en el video.
+            </Alert>
+          )}
           <div className="mt-4">
             <ReviewPanel
               status={video.status}

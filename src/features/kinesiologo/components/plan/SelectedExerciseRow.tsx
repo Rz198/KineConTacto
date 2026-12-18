@@ -70,7 +70,7 @@ export function SelectedExerciseRow({ item, exercise, errors, onChange, onRemove
       ) : (
         <p className="mt-3 flex items-start gap-2 text-sm text-ink-soft">
           <Film className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Ejercicio de solo demostración: el paciente ve el video y registra cómo le fue, sin cámara ni meta de movimiento.
+          Sin análisis automático: el paciente ve el video, se graba como respaldo y registra cómo le fue, sin meta de movimiento.
         </p>
       )}
     </li>

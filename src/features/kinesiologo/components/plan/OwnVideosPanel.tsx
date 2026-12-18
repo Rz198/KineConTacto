@@ -137,7 +137,7 @@ export function OwnVideosPanel({ query, catalog, addedIds, notice, onUpload, onA
                     {exercise.visibility === 'privado' ? `${exerciseVisibilityLabels.privado}: ${exercise.patientName ?? 'paciente'}` : exerciseVisibilityLabels.biblioteca}
                   </Badge>
                   <Badge>{exercise.region}</Badge>
-                  <Badge>Sin cámara</Badge>
+                  <Badge>Sin análisis</Badge>
                 </div>
                 <h4 className="mt-3 text-lg font-bold leading-snug tracking-tight text-brand-900">{exercise.name}</h4>
                 <p className="mt-1 text-sm text-ink-soft">

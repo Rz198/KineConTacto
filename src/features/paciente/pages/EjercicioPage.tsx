@@ -31,11 +31,11 @@ import { paths } from '@/routes/paths'
 import { getMyRoutine, submitExerciseSession } from '@/services/routineService'
 import type { Routine, RoutineExercise } from '@/types/routine'
 import type { ExerciseId, VideoAnalysis } from '@/types/vision'
-import { DemoOnlySession } from '../components/exercise/DemoOnlySession'
 import { ExerciseIntro } from '../components/exercise/ExerciseIntro'
 import { DebugPanel } from '../components/exercise/DebugPanel'
 import { FeedbackBanner, MovementGauge, SetRepCounter } from '../components/exercise/LiveHud'
 import { LiveView, VideoChip } from '../components/exercise/LiveView'
+import { RecordOnlySession } from '../components/exercise/RecordOnlySession'
 import { SessionSaved } from '../components/exercise/SessionSaved'
 import { SessionSummary, type SummaryValues } from '../components/exercise/SessionSummary'
 import { useCamera } from '../hooks/useCamera'
@@ -985,8 +985,8 @@ export function EjercicioPage() {
   if (todayCheckIn === null || blocksRoutineToday(todayCheckIn.pain)) return <Navigate to={paths.paciente.rutina} replace />
 
   const exercise = query.data.exercises.find((item) => item.id === exerciseId)
-  // Ejercicio de solo demostración (video propio del kinesiólogo): se hace sin cámara.
-  if (exercise && exercise.specId === null) return <DemoOnlySession key={exercise.id} routine={query.data} exercise={exercise} />
+  // Ejercicio sin seguimiento (video propio del kinesiólogo): la cámara solo graba un respaldo, sin visión computacional.
+  if (exercise && exercise.specId === null) return <RecordOnlySession key={exercise.id} routine={query.data} exercise={exercise} />
   if (!exercise || !isTracked(exercise)) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">

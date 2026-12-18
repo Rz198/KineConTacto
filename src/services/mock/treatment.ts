@@ -1,7 +1,9 @@
+import { isoToday } from '@/lib/format'
 import type { TreatmentSummary } from '@/types/treatment'
 import { ApiError } from '../http'
 import { getMockPatientRecord } from './patientRecords'
 import { assertMockSession } from './session'
+import { buildPhase, completedDatesOf } from './planPhase'
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -21,13 +23,9 @@ export async function mockGetTreatmentSummary(): Promise<TreatmentSummary> {
 
   const { plan, indicators } = record
   return {
-    planName: plan.name,
+    phase: buildPhase(plan, isoToday(), completedDatesOf(record.sessions)),
     therapistName: plan.responsible,
-    startDate: plan.startDate,
     frequencyPerWeek: plan.frequencyPerWeek,
-    nextReviewDate: plan.nextReviewDate ?? plan.startDate,
-    totalSessions: indicators.totalSessions,
-    completedSessions: indicators.completedSessions,
     weeklyDone: indicators.weeklyDone,
     weeklyPrescribed: indicators.weeklyPrescribed,
     lastPain: indicators.lastPain,

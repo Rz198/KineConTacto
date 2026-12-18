@@ -1,3 +1,5 @@
+import type { TreatmentPhase } from './phase'
+
 export type GoalStatus = 'pendiente' | 'en-curso' | 'cumplida'
 
 export const goalStatusLabels: Record<GoalStatus, string> = {
@@ -18,13 +20,10 @@ export interface TreatmentGoal {
 
 /** Resumen del tratamiento que ve el paciente en su inicio. Solo su propia información. */
 export interface TreatmentSummary {
-  planName: string
+  /** Fase vigente (nombre, semanas, semana en curso y rutinas de la fase). Incluye el nombre del tratamiento. */
+  phase: TreatmentPhase
   therapistName: string
-  startDate: string
   frequencyPerWeek: number
-  nextReviewDate: string
-  totalSessions: number
-  completedSessions: number
   /** Sesiones realizadas esta semana. */
   weeklyDone: number
   /** Sesiones prescritas para esta semana. */

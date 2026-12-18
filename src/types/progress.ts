@@ -1,30 +1,42 @@
 /** Datos de la pantalla «Mi progreso» del paciente. Solo su propia información. */
-
-/** Estado de una sesión presencial con el kinesiólogo. */
-export type InPersonStatus = 'completada' | 'proxima' | 'futura'
-
-export interface InPersonSession {
-  /** Número de sesión (1 a N). */
-  number: number
-  title: string
-  status: InPersonStatus
-}
+import type { TreatmentPhase } from './phase'
 
 /** Qué pasó con el video de un ejercicio hecho en casa. */
 export type HomeVideoState = 'sin-video' | 'enviado' | 'revisado' | 'nueva-grabacion'
 
-/** Ejercicio indicado para hacer en casa, asociado a la sesión presencial en que se indicó. */
+/** Ejercicio indicado para hacer en casa en la fase vigente del plan. */
 export interface HomeExercise {
   id: string
   /** Id del ejercicio en «Mi rutina» (abre la pantalla de grabación); null si ya no está en la rutina vigente. */
   routineExerciseId: string | null
   name: string
-  sessionNumber: number
   sets: number
   done: boolean
-  /** Solo tiene sentido si el ejercicio ya se hizo. */
-  video: HomeVideoState
   poster?: string
+}
+
+/** Video que el paciente envió de un ejercicio, tal como se ve en su historial. */
+export interface HistoryVideo {
+  id: string
+  /** Dirección del archivo de video y de su imagen de portada. */
+  src: string
+  poster: string
+  durationSeconds: number
+  state: HomeVideoState
+}
+
+/** Un ejercicio ya hecho (o un video ya enviado) en el historial del paciente. */
+export interface ExerciseHistoryEntry {
+  id: string
+  exerciseName: string
+  /** Fecha ISO (AAAA-MM-DD). */
+  date: string
+  /** Series del ejercicio; null cuando solo se conoce el video enviado. */
+  sets: number | null
+  /** Id del ejercicio en «Mi rutina» (abre la grabación); null si ya no está en la rutina vigente. */
+  routineExerciseId: string | null
+  /** Video que el paciente envió; null si no envió uno. */
+  video: HistoryVideo | null
 }
 
 /** Una semana ya cerrada (de lunes a domingo). Se usa para dejar registro amable si no llegó a su meta. */
@@ -49,11 +61,6 @@ export interface CurrentWeek {
   daysSinceActivity: number | null
 }
 
-export interface NextInPersonSession {
-  number: number
-  title: string
-}
-
 export interface KinesiologistFeedback {
   text: string
   author: string
@@ -62,14 +69,15 @@ export interface KinesiologistFeedback {
 }
 
 export interface ProgressOverview {
-  planName: string
+  /** Fase vigente: nombre, semanas, semana en curso y rutinas de la fase (sale del plan del kinesiólogo). */
+  phase: TreatmentPhase
   therapistName: string
-  sessions: InPersonSession[]
   homeExercises: HomeExercise[]
+  /** Ejercicios hechos y videos enviados, el más reciente primero. */
+  exerciseHistory: ExerciseHistoryEntry[]
   currentWeek: CurrentWeek
   /** Semanas anteriores, la más reciente primero (hasta 7). */
   history: WeekRecord[]
-  nextSession: NextInPersonSession | null
   /** Último comentario del kinesiólogo; null si aún no hay. */
   lastFeedback: KinesiologistFeedback | null
 }

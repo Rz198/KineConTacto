@@ -34,7 +34,8 @@ const problems: Partial<Record<CameraStatus, { title: string; text: string }>> =
 
 interface ExerciseIntroProps {
   exercise: RoutineExercise
-  spec: ExerciseSpec
+  /** Reglas de seguimiento por cámara; null en ejercicios sin seguimiento (solo se graba el video). */
+  spec: ExerciseSpec | null
   status: CameraStatus
   onRequestCamera: () => void
 }
@@ -58,8 +59,8 @@ export function ExerciseIntro({ exercise, spec, status, onRequestCamera }: Exerc
         <p className="text-xs font-bold uppercase tracking-widest text-leaf-700">Siguiente ejercicio</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-900">{exercise.name}</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          {exercise.sets} series de {exercise.reps} repeticiones · objetivo {exercise.target}
-          {exercise.unit} · unos {exercise.estimatedMinutes} minutos
+          {exercise.sets} series de {exercise.reps} repeticiones
+          {spec && exercise.unit ? ` · objetivo ${exercise.target}${exercise.unit}` : ''} · unos {exercise.estimatedMinutes} minutos
         </p>
       </header>
 
@@ -78,10 +79,15 @@ export function ExerciseIntro({ exercise, spec, status, onRequestCamera }: Exerc
           />
         )}
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink">
-          {spec.instructions.map((step) => (
+          {(spec?.instructions ?? exercise.instructions).map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
+        {!spec && exercise.precautions && (
+          <p className="mt-3 rounded-xl bg-warn-50 p-3 text-sm leading-relaxed text-warn-800">
+            <strong>Precauciones:</strong> {exercise.precautions}
+          </p>
+        )}
       </Card>
 
       <Card className="mt-4">
@@ -99,19 +105,29 @@ export function ExerciseIntro({ exercise, spec, status, onRequestCamera }: Exerc
             <Sun className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden="true" />
             Busca buena luz de frente. Evita tener una ventana detrás de ti.
           </li>
-          <li className="flex gap-3">
-            <Camera className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden="true" />
-            Posición de partida: {spec.startPose}
-          </li>
+          {spec && (
+            <li className="flex gap-3">
+              <Camera className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden="true" />
+              Posición de partida: {spec.startPose}
+            </li>
+          )}
         </ul>
       </Card>
+
+      {!spec && (
+        <Alert tone="info" className="mt-4">
+          Este ejercicio <strong>no se evalúa automáticamente</strong>: la cámara solo graba tu video como respaldo, sin
+          medir tu movimiento ni contar repeticiones. Tu kinesiólogo/a lo revisará.
+        </Alert>
+      )}
 
       <Alert tone="info" className="mt-4">
         <p className="flex items-start gap-2">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
-            <strong>Tu privacidad:</strong> usamos la cámara solo mientras haces el ejercicio, sin audio, y el seguimiento
-            ocurre en tu propio dispositivo. Tu video solo se envía a tu kinesiólogo/a si tú lo decides al terminar.
+            <strong>Tu privacidad:</strong> usamos la cámara solo mientras haces el ejercicio, sin audio
+            {spec ? ', y el seguimiento ocurre en tu propio dispositivo' : ''}. Tu video solo se envía a tu kinesiólogo/a si
+            tú lo decides al terminar.
           </span>
         </p>
       </Alert>
@@ -141,7 +157,7 @@ export function ExerciseIntro({ exercise, spec, status, onRequestCamera }: Exerc
         )}
         <p className="flex items-center justify-center gap-2 text-center text-xs text-ink-soft">
           <Lock className="size-3.5" aria-hidden="true" />
-          Este ejercicio necesita la cámara para guiarte.{' '}
+          {spec ? 'Este ejercicio necesita la cámara para guiarte.' : 'Este ejercicio necesita la cámara para grabar tu video.'}{' '}
           <Link to={`${paths.paciente.soporteNuevo}?categoria=camara`} className="font-semibold text-brand-700 underline underline-offset-2">
             ¿Necesitas ayuda?
           </Link>

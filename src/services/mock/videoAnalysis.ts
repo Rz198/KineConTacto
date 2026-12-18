@@ -40,7 +40,9 @@ export function mockAnalysisFor(video: {
   exerciseName: string
   status: VideoStatus
   durationSeconds?: number
+  withoutAnalysis?: boolean
 }): VideoAnalysis | null {
+  if (video.withoutAnalysis) return null // grabación de respaldo: no hay visión computacional, no se simula
   const clipSeconds = video.durationSeconds && video.durationSeconds > 0 ? video.durationSeconds : DEFAULT_CLIP_SECONDS
   const repPeriod = clipSeconds / REPS_IN_CLIP
   const scale = repPeriod / 4 // los tiempos de abajo están pensados para repeticiones de 4 s

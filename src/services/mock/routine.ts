@@ -7,6 +7,7 @@ import { activeReminderFor, raiseHighPainAlert, runFollowUpRound } from './chatS
 import { getMockPatientRecord } from './patientRecords'
 import { planExerciseInfo } from './planExerciseInfo'
 import { getCurrentPlan } from './plans'
+import { buildPhase, completedDatesOf } from './planPhase'
 import { assertMockSession } from './session'
 import {
   getCompletedExerciseIds,
@@ -64,9 +65,11 @@ export async function mockGetMyRoutine(): Promise<Routine> {
   })
 
   const reminder = activeReminderFor(DEMO_PATIENT_ID)
+  const phase = buildPhase(record.plan, isoToday(), completedDatesOf(record.sessions))
 
   return {
-    planName: record.plan.name,
+    treatmentName: phase.treatmentName,
+    phaseName: phase.name,
     therapistName: record.plan.responsible,
     affectedSide: cameraSideOf(record.referral.affectedSide),
     exercises,
@@ -135,12 +138,14 @@ export async function mockSubmitExerciseSession(input: ExerciseSessionSubmission
         exerciseName: input.exerciseName,
         date: isoToday(),
         status: 'pendiente-revision',
-        durationSeconds: Math.max(1, Math.round(input.analysis?.durationSeconds ?? 0)),
+        durationSeconds: Math.max(1, Math.round(input.analysis?.durationSeconds ?? input.videoSeconds ?? 0)),
         patientNote: input.note?.trim() || undefined,
         pain: input.pain,
         src: URL.createObjectURL(input.video),
         poster: input.thumbnail ?? '/mock/ejecucion.jpg',
         analysisOverall: input.analysis?.overall,
+        // Sin análisis (ejercicio sin seguimiento por cámara): el kinesiólogo ve el video, sin resultados inventados.
+        withoutAnalysis: input.analysis ? undefined : true,
       },
       input.analysis,
     )

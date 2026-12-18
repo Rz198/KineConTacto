@@ -7,7 +7,7 @@ export type RoutineStatus = 'pendiente' | 'completado'
 /** Ejercicio indicado en el plan del paciente, tal como lo ve en "Mi rutina". */
 export interface RoutineExercise {
   id: string
-  /** Qué reglas de seguimiento por cámara le corresponden; null = ejercicio de solo demostración (sin cámara). */
+  /** Qué reglas de seguimiento por cámara le corresponden; null = ejercicio sin seguimiento: la cámara solo graba un respaldo, sin análisis. */
   specId: ExerciseId | null
   name: string
   /** Una línea que explica el ejercicio. */
@@ -28,7 +28,9 @@ export interface RoutineExercise {
 }
 
 export interface Routine {
-  planName: string
+  /** Tratamiento y fase vigente, para encabezar la rutina («Rehabilitación de hombro» · «Fase inicial»). */
+  treatmentName: string
+  phaseName: string | null
   therapistName: string
   affectedSide: 'derecho' | 'izquierdo'
   exercises: RoutineExercise[]
@@ -58,6 +60,8 @@ export interface ExerciseSessionSubmission {
   /** El paciente decide si envía el video. Sin su decisión, el video no sale del dispositivo. */
   sendVideo: boolean
   video?: Blob
+  /** Duración de la grabación en segundos (cuando no hay análisis que la informe, p. ej. ejercicios sin seguimiento por cámara). */
+  videoSeconds?: number
   /** Imagen de portada (solo la usa la simulación; el servidor genera la suya). */
   thumbnail?: string
   analysis?: VideoAnalysis

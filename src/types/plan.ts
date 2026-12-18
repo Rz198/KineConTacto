@@ -55,7 +55,7 @@ export interface CatalogExercise {
   /** Los videos propios no declaran intensidad. */
   intensity: ExerciseIntensity | null
   stages: TreatmentStage[]
-  /** Con falso, el paciente solo ve el video (sin cámara ni evaluación automática). */
+  /** Con falso, el paciente se graba como respaldo (sin evaluación automática). */
   supportsAiTracking: boolean
   /** Solo en ejercicios propios. */
   region?: ExerciseRegion

@@ -142,7 +142,7 @@ Incluye (además de la base de la Fase 1):
 - **Cierre por inactividad**: aviso 1 minuto antes (diálogo accesible con "Continuar sesión") y cierre automático (`VITE_IDLE_TIMEOUT_MINUTES`, 15 por defecto).
 - **Restauración de sesión** al recargar (F5), sin parpadeos hacia el login.
 - **Inicio del kinesiólogo = lista de pacientes** con buscador (nombre o RUT), botón **Filtros** que despliega los filtros por estado (activo, inactivo, dado de alta), sexo, rango de edad y rango de fechas de última o próxima cita; orden por nombre A–Z/Z–A, edad y fecha de cita. La lista muestra paciente, RUT, edad, sexo y estado: ya no tiene las columnas «Última cita» y «Próxima cita» (los filtros y el orden por fecha de cita siguen disponibles).
-- **Inicio del paciente = métricas de su tratamiento**: avance del plan (anillo %), cumplimiento semanal, último dolor (EVA), próxima revisión y metas. **Sin chat en el inicio**: el chat vive en su propia sección (hoy "En construcción").
+- **Inicio del paciente = métricas de su tratamiento**: **fase vigente** (nombre y semana en curso, ver «Fases del tratamiento»), cumplimiento semanal, último dolor (EVA) y metas. **Sin chat en el inicio**: el chat vive en su propia sección (hoy "En construcción").
 
 Las demás pantallas muestran un marcador "En construcción · Fase N" (incluido el **chat kinesiólogo ↔ paciente**, presente en la navegación de ambos roles).
 
@@ -160,7 +160,7 @@ Con la API real estas cuentas no existen ni se cargan.
 
 ### Cómo probar
 
-1. Entra como paciente → `/paciente`: anillo de avance (4 de 10 sesiones = 40 %), cumplimiento semanal, último dolor, próxima revisión y metas. No hay chat en el inicio.
+1. Entra como paciente → `/paciente`: tarjeta «Tu fase actual» (Fase inicial · semana 3 de 5 · 4 de 20 rutinas de la fase), cumplimiento semanal, último dolor y metas. No hay chat en el inicio.
 2. Cierra sesión (☰ → Cerrar sesión): vuelves al login con el aviso "Cerraste sesión".
 3. Entra como kinesiólogo/a → `/kinesiologo`: lista de 14 pacientes. Prueba:
    - buscar `josefina`, `maria` (ignora tildes) o un RUT como `18.234.567` (con o sin puntos);
@@ -214,15 +214,27 @@ src/
 
 El botón **+ Subir nuevo ejercicio** (arriba del catálogo) abre un formulario para sumar un ejercicio propio. La pestaña **Videos de kinesiólogo** lista lo que subió el kinesiólogo (borradores y aprobados) y permite **aprobar**, **volver a borrador**, **ver el video**, **agregar al plan** y **eliminar**.
 
-- **Formulario**: video MP4 o WebM de hasta 80 MB, nombre, región anatómica, "Cómo se hace" (un paso por línea) y precauciones/criterios de suspensión. Siempre parte como **solo demostración** (`supportsAiTracking = false`): el paciente ve el video, no se usa su cámara ni hay reglas biomecánicas.
+- **Formulario**: video MP4 o WebM de hasta 80 MB, nombre, región anatómica, "Cómo se hace" (un paso por línea) y precauciones/criterios de suspensión. Siempre parte **sin análisis automático** (`supportsAiTracking = false`): el paciente ve el video y se graba como respaldo, pero no se miden los 33 puntos ni hay reglas biomecánicas.
 - **Visibilidad obligatoria**: **Solo para este paciente** (exige consentimiento informado digital vigente del paciente; sin él la opción queda bloqueada y el servidor responde 409) o **Guardar en mi biblioteca** (privada del kinesiólogo, reutilizable; solo se habilita al marcar que grabó el video o tiene autorización/licencia).
 - **Aviso clínico obligatorio** antes de confirmar: "se requiere precaución y profesionalismo" al grabar, clasificar y almacenar material audiovisual (Ley N° 20.584), con una casilla de aceptación.
 - **Estados**: **Guardar como borrador** o **Guardar y aprobar** (autoaprobación). Solo un ejercicio **aprobado** se puede asignar a un paciente. No se puede volver a borrador ni eliminar un ejercicio que está en el plan vigente de algún paciente (409).
 - **Catálogo dinámico**: `GET /patients/:id/exercise-catalog` entrega (1) el catálogo base del sistema, (2) los ejercicios **aprobados** de la biblioteca del kinesiólogo autenticado y (3) sus ejercicios aprobados "solo para este paciente" de ese paciente. Los videos propios no se "recomiendan" ni tienen intensidad; en el plan no piden meta de movimiento.
 - **Aislamiento**: cada ejercicio guarda `kinesiologistId` y `tenantId`. Otro kinesiólogo, **aunque sea de la misma institución**, no lo ve, no lo lista y no lo puede asignar: recibe 404 (igual que un ejercicio inexistente) y el intento queda en la auditoría. El paciente solo ve los que están en su propio plan; uno "solo para este paciente" no se entrega a nadie más.
-- **Paciente**: en "Mi rutina" el ejercicio aparece como cualquier otro; al abrirlo ve el video (dirección temporal firmada), los pasos y las precauciones, **sin cámara**, y al terminar registra si lo completó, el dolor (EVA) y la dificultad.
+- **Paciente**: en "Mi rutina" el ejercicio aparece como cualquier otro; al abrirlo ve el video (dirección temporal firmada), los pasos y las precauciones; después **se graba con la cámara como respaldo** (`RecordOnlySession`: sin MediaPipe, sin análisis ni conteo de repeticiones; cuenta regresiva, cronómetro y tope de 30 min como en los demás). Al terminar ve su video, registra si lo completó, el dolor (EVA) y la dificultad, y **decide si envía el video** igual que en los otros ejercicios. El kinesiólogo lo revisa en «Revisión de video» con el aviso «Sin análisis automático» (`VideoItem.withoutAnalysis`; `POST /me/exercise-sessions` va sin `analysis` y con `videoSeconds`).
 - **Almacenamiento (API real)**: el video viaja como `multipart/form-data` y queda en almacenamiento privado cifrado (AES-256); solo se entrega con direcciones firmadas de corta vigencia (en la simulación es una dirección local que no vence).
 - **Auditoría**: subida, cambio de estado, baja y accesos denegados se registran sin guardar nombres ni contenido clínico.
+
+## Fases del tratamiento (lo que ve el paciente)
+
+El kinesiólogo indica la fase en «Tratamiento vigente» con tres campos que **ya existían**: **Título o fase**, **Inicio** y **Duración (semanas)**. El paciente ve esa misma información: nombre de la fase, semanas totales y semana en curso. Se calcula en el servidor (`services/mock/planPhase.ts` simula la regla) a partir de la versión vigente del plan, así que no hay nada que sincronizar.
+
+- **Nombre**: si el título usa « · » (p. ej. `Rehabilitación de hombro · Fase inicial`), lo anterior es el tratamiento y lo posterior es la fase. Sin « · » no se inventa una fase: el paciente ve solo el tratamiento.
+- **Semana en curso** = días desde el inicio ÷ 7, entre 1 y las semanas indicadas. Fin de la fase = inicio + semanas − 1 día.
+- **Estados** (`PhaseState`): `programada` (inicio futuro), `en-curso`, `por-revisar` (ya pasaron las semanas), `pausada` y `finalizada` (según el estado del plan).
+- **No avanza sola a otra fase**: al cumplirse las semanas queda `por-revisar` y el paciente ve «Tu kinesiólogo revisará tu fase». El kinesiólogo **extiende** la fase subiendo las semanas, o la **adelanta** cambiando título, inicio y semanas; ambas cosas crean una versión nueva del plan (con justificación), que queda como historial de fases.
+- **Rutinas de la fase** = días con rutina completada desde el inicio de la fase; meta = frecuencia semanal × semanas. Las semanas miden el tiempo de la fase; las rutinas, la constancia.
+- Se quitó la cuadrícula de «Sesiones del plan» (10 sesiones presenciales), el «Avance general» 40/60 y «Próxima sesión»: el sistema no maneja citas presenciales, así que no tenían un dato real detrás.
+- **Base de datos**: no se agrega ninguna tabla ni columna. Todo sale de la versión vigente del plan (`name`, `start_date`, `duration_weeks`, `frequency_per_week`, `status`, `version`) y de las sesiones registradas. Opcional a futuro: separar `phase_name` del título en una columna propia, en vez de leerlo del texto.
 
 ## Capa de servicios y paso a la API real
 
@@ -243,7 +255,8 @@ Las pantallas nunca llaman a `fetch` ni a los datos simulados: usan `authService
 | `PUT /patients/:id/clinical` · `/treatment` · `/precautions` · `/goals` | Edición de cada card de la ficha (`ClinicalSectionInput`, `TreatmentSectionInput`, `PrecautionsSectionInput`, `GoalsSectionInput` en `src/types/recordEdit.ts`). Solo el rol kinesiólogo (403 al paciente); paciente ajeno o de otra institución → 404. El servidor **vuelve a validar todo** (422), fija fecha y responsable de cada cambio y responde la ficha completa (`PatientRecord`, con `audit` y `planHistory`). `/treatment` exige `justification`, sube la versión del plan (+1) y conserva la anterior como `reemplazado`. `/goals` rechaza ids que no sean del paciente y deja coherentes avance y estado. |
 | `GET /me/exercises` · `POST /me/exercises` · `PATCH /me/exercises/:id/status` · `DELETE /me/exercises/:id` | "Videos de kinesiólogo" (ver más arriba; tipos en `src/types/exerciseLibrary.ts`). Solo el rol kinesiólogo (403 al paciente) y solo sus propios ejercicios: uno ajeno → 404. `POST` es `multipart/form-data` (`video` + `datos` JSON): valida MP4/WebM, ≤ 80 MB, campos obligatorios, aviso aceptado, consentimiento del paciente (409) o autoría/autorización para la biblioteca (422). `PATCH` `{ status: 'borrador' \| 'aprobado' }` y `DELETE` responden 409 si el ejercicio está en un plan vigente. |
 | `PUT /patients/:id/plan` | `SavePlanInput` (`name`, `objective`, `startDate`, `items[]` con series, repeticiones, días por semana y meta; `exerciseId` puede ser del catálogo base o un ejercicio propio **aprobado** del kinesiólogo —biblioteca o de ese paciente—, y en esos la meta es 0). El servidor **vuelve a validar todo**, asigna la versión nueva (+1) y responde `PlanDetail`. 422 si algo no es válido. El paciente ve el cambio en `GET /me/routine`. |
-| `GET /me/treatment-summary` | Resumen del tratamiento del paciente autenticado (solo el suyo). |
+| `GET /me/treatment-summary` | Resumen del tratamiento del paciente autenticado (solo el suyo). Incluye `phase` (`TreatmentPhase`, ver `src/types/phase.ts`). |
+| `GET /me/progress` | «Mi progreso» del paciente: `phase`, semana en curso, historial semanal, ejercicios pendientes de la fase, **historial de ejercicios** (`exerciseHistory`: lo hecho y los videos que el paciente envió, con su estado de revisión) y último comentario. Ya **no** trae sesiones presenciales. |
 | `GET /me/routine` | Rutina del paciente autenticado → `Routine` (ver `src/types/routine.ts`): ejercicios con series, repeticiones y objetivo, y cuál sigue. |
 | `POST /me/pain-checkins` | Dolor previo a la rutina: `{ pain }` entero 0–10 (422 si no lo es). Un registro por día: responde `409` si ya existe uno hoy y **no lo modifica**. El día y la hora los fija el servidor (zona America/Santiago) → `PainCheckIn` (`src/types/clinical.ts`). `GET /me/routine` devuelve `todayPainCheckIn` (`null` = todavía no lo marca). `POST /me/exercise-sessions` responde `409` si no hay registro del día o si el dolor registrado es 10 (bloqueo). |
 | `GET /patients/:id` → `painCheckIns` | La ficha incluye `painCheckIns: PainCheckIn[]` (más recientes primero) que alimenta **Evolución**. |

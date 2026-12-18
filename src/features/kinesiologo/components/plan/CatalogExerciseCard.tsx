@@ -68,7 +68,7 @@ export function CatalogExerciseCard({ exercise, added, onAdd, onShowDemo }: Cata
               {exercise.visibility === 'privado' ? 'Solo este paciente' : 'Mi biblioteca'}
             </Badge>
           )}
-          {!exercise.supportsAiTracking && <Badge icon={Film}>Sin cámara</Badge>}
+          {!exercise.supportsAiTracking && <Badge icon={Film}>Sin análisis</Badge>}
         </div>
 
         <h4 className="mt-3 text-lg font-bold leading-snug tracking-tight text-brand-900">{exercise.name}</h4>

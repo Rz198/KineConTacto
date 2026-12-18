@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Check, Clock, Dumbbell, Plus, Play, Video } from 'lucide-react'
+import { Clock, Dumbbell, Play } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { paths } from '@/routes/paths'
@@ -20,38 +20,6 @@ function Thumb({ exercise }: { exercise: HomeExercise }) {
   )
 }
 
-function VideoAction({ exercise }: { exercise: HomeExercise }) {
-  const target = exercise.routineExerciseId ? paths.paciente.ejercicio(exercise.routineExerciseId) : paths.paciente.rutina
-  switch (exercise.video) {
-    case 'enviado':
-      return (
-        <Badge tone="info" icon={Video}>
-          Video enviado
-        </Badge>
-      )
-    case 'revisado':
-      return (
-        <Badge tone="success" icon={Check}>
-          Revisado
-        </Badge>
-      )
-    case 'nueva-grabacion':
-      return (
-        <Link to={target} className={linkSoft}>
-          <Video className="size-3.5" aria-hidden="true" />
-          Grabar de nuevo
-        </Link>
-      )
-    default:
-      return (
-        <Link to={target} className={linkSoft} aria-label={`Agregar video de ${exercise.name}`}>
-          <Plus className="size-3.5" aria-hidden="true" />
-          Agregar video
-        </Link>
-      )
-  }
-}
-
 function Row({ exercise }: { exercise: HomeExercise }) {
   return (
     <li className="flex gap-3 rounded-xl border border-line bg-white p-3">
@@ -60,29 +28,18 @@ function Row({ exercise }: { exercise: HomeExercise }) {
         <div className="min-w-0">
           <p className="font-semibold leading-snug text-brand-900">{exercise.name}</p>
           <p className="mt-0.5 text-xs text-ink-soft">
-            Sesión {exercise.sessionNumber} · {exercise.sets} {exercise.sets === 1 ? 'serie' : 'series'}
+            {exercise.sets} {exercise.sets === 1 ? 'serie' : 'series'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {exercise.done ? (
-            <>
-              <Badge tone="success" icon={Check}>
-                Realizado
-              </Badge>
-              <VideoAction exercise={exercise} />
-            </>
-          ) : (
-            <>
-              <Badge tone="warning" icon={Clock}>
-                Pendiente
-              </Badge>
-              {exercise.routineExerciseId && (
-                <Link to={paths.paciente.ejercicio(exercise.routineExerciseId)} className={linkSoft}>
-                  <Play className="size-3.5" aria-hidden="true" />
-                  Comenzar
-                </Link>
-              )}
-            </>
+          <Badge tone="warning" icon={Clock}>
+            Pendiente
+          </Badge>
+          {exercise.routineExerciseId && (
+            <Link to={paths.paciente.ejercicio(exercise.routineExerciseId)} className={linkSoft}>
+              <Play className="size-3.5" aria-hidden="true" />
+              Comenzar
+            </Link>
           )}
         </div>
       </div>
@@ -111,35 +68,18 @@ function ExerciseCard({ id, title, items, empty }: { id: string; title: string; 
 
 interface HomeExerciseListProps {
   exercises: HomeExercise[]
-  /** Sesión elegida en la grilla; null = todas. */
-  sessionNumber: number | null
+  /** Nombre de la fase vigente; se agrega al título de la tarjeta. */
+  phaseName: string | null
 }
 
-/** Dos tarjetas, «Ejercicios completados» y «Ejercicios pendientes», filtradas por la sesión elegida. */
-export function HomeExerciseList({ exercises, sessionNumber }: HomeExerciseListProps) {
-  const visible = sessionNumber === null ? exercises : exercises.filter((e) => e.sessionNumber === sessionNumber)
-  const suffix = sessionNumber === null ? '' : ` · Sesión ${sessionNumber}`
+/** Los ejercicios que faltan por hacer del plan de la fase vigente. Los ya hechos están en el historial. */
+export function HomeExerciseList({ exercises, phaseName }: HomeExerciseListProps) {
   return (
-    <div className="flex flex-col gap-4" aria-live="polite">
-      {sessionNumber !== null && visible.length === 0 && (
-        <p className="rounded-xl bg-white p-4 text-sm text-ink-soft">En esta sesión no hay ejercicios para hacer en casa.</p>
-      )}
-      {(sessionNumber === null || visible.length > 0) && (
-        <>
-          <ExerciseCard
-            id="ej-completados"
-            title={`Ejercicios completados${suffix}`}
-            items={visible.filter((e) => e.done)}
-            empty="Aún no completas ejercicios de esta parte del plan."
-          />
-          <ExerciseCard
-            id="ej-pendientes"
-            title={`Ejercicios pendientes${suffix}`}
-            items={visible.filter((e) => !e.done)}
-            empty="No tienes ejercicios pendientes aquí. ¡Buen trabajo!"
-          />
-        </>
-      )}
-    </div>
+    <ExerciseCard
+      id="ej-pendientes"
+      title={`Ejercicios pendientes${phaseName ? ` · ${phaseName}` : ''}`}
+      items={exercises.filter((e) => !e.done)}
+      empty="No tienes ejercicios pendientes aquí. ¡Buen trabajo!"
+    />
   )
 }

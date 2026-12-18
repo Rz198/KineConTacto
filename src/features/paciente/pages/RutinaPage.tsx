@@ -69,8 +69,10 @@ function RoutineView({ routine }: { routine: Routine }) {
     <div className="flex flex-col gap-4">
       <header>
         <p className="text-xs font-bold uppercase tracking-widest text-leaf-700">Mi rutina de hoy</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-900">{routine.planName}</h1>
-        <p className="mt-1 text-sm text-ink-soft">Indicada por {routine.therapistName}</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-900">{routine.treatmentName}</h1>
+        <p className="mt-1 text-sm text-ink-soft">
+          {routine.phaseName ? `${routine.phaseName} · ` : ''}Indicada por {routine.therapistName}
+        </p>
       </header>
 
       <Card className="p-5">

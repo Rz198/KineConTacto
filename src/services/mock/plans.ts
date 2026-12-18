@@ -37,9 +37,9 @@ const TOTAL_SESSIONS = 10
 
 /** El paciente de prueba (PAC-001) parte con la misma rutina de 3 ejercicios que ya veía en su aplicación. */
 const BASE_PLAN: { id: ExerciseId; sets: number; reps: number; target: number }[] = [
+  { id: 'elevacion-lateral', sets: 2, reps: 10, target: 90 },
   { id: 'pendulo-codman', sets: 2, reps: 8, target: 15 },
   { id: 'rotacion-externa', sets: 2, reps: 10, target: 40 },
-  { id: 'elevacion-lateral', sets: 2, reps: 10, target: 90 },
 ]
 
 /** Orden en que se completan los ejercicios de los demás pacientes simulados. */

@@ -2,15 +2,18 @@ import { addDays, daysFromToday, isoToday, startOfWeek } from '@/lib/format'
 import type {
   ConsultationInput,
   ConsultationReceipt,
+  ExerciseHistoryEntry,
+  HistoryVideo,
   HomeExercise,
   HomeVideoState,
-  InPersonSession,
   ProgressOverview,
   WeekRecord,
 } from '@/types/progress'
+import type { VideoItem } from '@/types/clinical'
 import { ApiError } from '../http'
 import { getMockPatientRecord } from './patientRecords'
 import { getCurrentPlan } from './plans'
+import { buildPhase, completedDatesOf } from './planPhase'
 import { createProgressAlert, findAccount } from './chatStore'
 import { assertMockSession } from './session'
 import { planExerciseInfo } from './planExerciseInfo'
@@ -21,31 +24,6 @@ const DEMO_PATIENT_ID = 'PAC-001'
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-// TODO: conectar con API — el plan define las sesiones presenciales; aquí van fijas (10, con 4 ya realizadas).
-const SESSION_TITLES = [
-  'Evaluación y movilidad',
-  'Activación escapular',
-  'Control con banda',
-  'Fortalecimiento inicial',
-  'Rotación interna',
-  'Rotación externa',
-  'Fuerza funcional',
-  'Movilidad activa',
-  'Integración',
-  'Cierre y autonomía',
-] as const
-
-const COMPLETED_IN_PERSON = 4
-
-/** Ejercicios de sesiones anteriores (ya hechos). Los de la sesión en curso salen de la rutina vigente. */
-// TODO: conectar con API — historial de ejercicios de casa por sesión.
-const PAST_HOME_EXERCISES: Omit<HomeExercise, 'routineExerciseId'>[] = [
-  { id: 'past-1', name: 'Respiración y relajación de hombros', sessionNumber: 1, sets: 2, done: true, video: 'sin-video' },
-  { id: 'past-2', name: 'Rotación interna de hombro con banda', sessionNumber: 2, sets: 3, done: true, video: 'revisado' },
-  { id: 'past-3', name: 'Activación escapular en pared', sessionNumber: 3, sets: 3, done: true, video: 'enviado' },
-  { id: 'past-4', name: 'Remo con banda elástica', sessionNumber: 4, sets: 3, done: true, video: 'sin-video' },
-]
-
 // Planes del día que el paciente marcó en esta visita (se pierden al recargar).
 const plannedDates = new Set<string>()
 
@@ -53,14 +31,6 @@ function videoStateOf(status: string): HomeVideoState {
   if (status === 'revisado') return 'revisado'
   if (status === 'nueva-grabacion') return 'nueva-grabacion'
   return 'enviado'
-}
-
-function inPersonSessions(): InPersonSession[] {
-  return SESSION_TITLES.map((title, index) => ({
-    number: index + 1,
-    title,
-    status: index < COMPLETED_IN_PERSON ? 'completada' : index === COMPLETED_IN_PERSON ? 'proxima' : 'futura',
-  }))
 }
 
 export async function mockGetProgressOverview(): Promise<ProgressOverview> {
@@ -72,8 +42,6 @@ export async function mockGetProgressOverview(): Promise<ProgressOverview> {
 
   const today = isoToday()
   const monday = startOfWeek(today)
-  const sessions = inPersonSessions()
-  const current = sessions[COMPLETED_IN_PERSON]
   const done = getCompletedExerciseIds()
   const sent = getSubmittedVideos(DEMO_PATIENT_ID)
 
@@ -82,20 +50,48 @@ export async function mockGetProgressOverview(): Promise<ProgressOverview> {
     if (!info) return []
     const id = `ex-${item.exerciseId}`
     const isDone = done.has(id)
-    const video = sent.find((v) => v.exerciseName === info.name)
     const home: HomeExercise = {
       id,
       routineExerciseId: id,
       name: info.name,
-      sessionNumber: current?.number ?? COMPLETED_IN_PERSON + 1,
       sets: item.sets,
       done: isDone,
-      video: isDone && video ? videoStateOf(video.status) : 'sin-video',
       poster: info.poster,
     }
     return [home]
   })
-  const homeExercises: HomeExercise[] = [...PAST_HOME_EXERCISES.map((e) => ({ ...e, routineExerciseId: null })), ...routineExercises]
+  const homeExercises = routineExercises
+
+  // Historial: los ejercicios hechos hoy y todos los videos que el paciente envió (con el estado de revisión actual).
+  const asHistoryVideo = (v: VideoItem): HistoryVideo => ({
+    id: v.id,
+    src: v.src,
+    poster: v.poster,
+    durationSeconds: v.durationSeconds,
+    state: videoStateOf(v.status),
+  })
+  const sentToday = new Set(sent.map((v) => v.id))
+  const usedVideos = new Set<string>()
+  const exerciseHistory: ExerciseHistoryEntry[] = routineExercises
+    .filter((e) => e.done)
+    .map((e) => {
+      const match = record.videos.find((v) => sentToday.has(v.id) && v.exerciseName === e.name)
+      if (match) usedVideos.add(match.id)
+      return { id: e.id, exerciseName: e.name, date: today, sets: e.sets, routineExerciseId: e.id, video: match ? asHistoryVideo(match) : null }
+    })
+  for (const v of record.videos) {
+    if (usedVideos.has(v.id)) continue
+    const inPlan = routineExercises.find((e) => e.name === v.exerciseName)
+    exerciseHistory.push({
+      id: v.id,
+      exerciseName: v.exerciseName,
+      date: v.date,
+      sets: null,
+      routineExerciseId: inPlan?.routineExerciseId ?? null,
+      video: asHistoryVideo(v),
+    })
+  }
+  exerciseHistory.sort((a, b) => b.date.localeCompare(a.date)) // estable: a igual fecha, queda primero lo de hoy
 
   // Semana en curso: días en que registró una sesión completa (las enviadas en esta visita entran solas).
   const goal = record.plan.frequencyPerWeek
@@ -111,10 +107,10 @@ export async function mockGetProgressOverview(): Promise<ProgressOverview> {
 
   const comment = record.comments[0]
   return {
-    planName: record.plan.name,
+    phase: buildPhase(record.plan, today, completedDatesOf(record.sessions)),
     therapistName: record.plan.responsible,
-    sessions,
     homeExercises,
+    exerciseHistory,
     currentWeek: {
       weekStart: monday,
       goal,
@@ -123,7 +119,6 @@ export async function mockGetProgressOverview(): Promise<ProgressOverview> {
       daysSinceActivity: record.indicators.daysInactive,
     },
     history,
-    nextSession: current ? { number: current.number, title: current.title } : null,
     lastFeedback: comment ? { text: comment.text, author: comment.author, date: comment.date } : null,
   }
 }

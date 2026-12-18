@@ -5,74 +5,9 @@
  * El lenguaje de los textos es siempre amable: nunca «fallaste», «atrasado» ni «vencido».
  */
 
-// ── Progreso general ───────────────────────────────────────────────────────────
-
-export interface PesosProgreso {
-  /** Peso de las sesiones presenciales con el kinesiólogo. */
-  presencial: number
-  /** Peso de los ejercicios hechos en casa. */
-  casa: number
-}
-
-/** 40 % sesiones presenciales + 60 % ejercicios en casa. Es parametrizable: se puede pasar otra pareja de pesos. */
-export const PESOS_PROGRESO: PesosProgreso = { presencial: 0.4, casa: 0.6 }
-
-export interface EntradaProgresoGeneral {
-  sesionesPresencialesHechas: number
-  sesionesPresencialesTotal: number
-  ejerciciosCasaHechos: number
-  ejerciciosCasaTotal: number
-  pesos?: PesosProgreso
-}
-
-export interface ProgresoGeneral {
-  /** Avance combinado, 0–100. */
-  total: number
-  /** Avance de cada parte por separado, 0–100. */
-  presencial: number
-  casa: number
-  /** Puntos que cada parte aporta al total (suman `total`). Sirve para dibujar la barra. */
-  aporte: { presencial: number; casa: number }
-}
-
 function limitar(valor: number, min: number, max: number): number {
   if (!Number.isFinite(valor)) return min
   return Math.min(max, Math.max(min, valor))
-}
-
-/** Porcentaje 0–100 de `hechos` sobre `total`; 0 si no hay total. */
-export function porcentaje(hechos: number, total: number): number {
-  if (!(total > 0)) return 0
-  return limitar((hechos / total) * 100, 0, 100)
-}
-
-/**
- * Avance general. Si una de las dos partes todavía no tiene nada asignado (total 0), su peso se reparte en la otra
- * en vez de dejar la barra en 0 injustamente; si ninguna tiene algo asignado, el avance es 0.
- */
-export function progresoGeneral(entrada: EntradaProgresoGeneral): ProgresoGeneral {
-  const presencial = porcentaje(entrada.sesionesPresencialesHechas, entrada.sesionesPresencialesTotal)
-  const casa = porcentaje(entrada.ejerciciosCasaHechos, entrada.ejerciciosCasaTotal)
-
-  const pesos = entrada.pesos ?? PESOS_PROGRESO
-  let pesoPresencial = entrada.sesionesPresencialesTotal > 0 ? limitar(pesos.presencial, 0, Infinity) : 0
-  let pesoCasa = entrada.ejerciciosCasaTotal > 0 ? limitar(pesos.casa, 0, Infinity) : 0
-  // Pesos inválidos (ambos 0) pero con datos: se usan los de por defecto para no devolver siempre 0.
-  if (pesoPresencial + pesoCasa === 0) {
-    pesoPresencial = entrada.sesionesPresencialesTotal > 0 ? PESOS_PROGRESO.presencial : 0
-    pesoCasa = entrada.ejerciciosCasaTotal > 0 ? PESOS_PROGRESO.casa : 0
-  }
-  const suma = pesoPresencial + pesoCasa
-  if (suma === 0) return { total: 0, presencial, casa, aporte: { presencial: 0, casa: 0 } }
-
-  const aportePresencial = (pesoPresencial / suma) * presencial
-  const aporteCasa = (pesoCasa / suma) * casa
-  return {
-    total: aportePresencial + aporteCasa,
-    presencial,
-    casa,
-    aporte: { presencial: aportePresencial, casa: aporteCasa },
-  }
 }
 
 // ── Adherencia semanal ─────────────────────────────────────────────────────────

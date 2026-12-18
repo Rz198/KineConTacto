@@ -149,6 +149,8 @@ export interface VideoItem {
   poster: string
   /** Resultado del análisis automático (visión computacional); falta si aún no hay análisis. */
   analysisOverall?: AnalysisOverall
+  /** Grabación de respaldo de un ejercicio sin seguimiento por cámara (video propio del kinesiólogo): nunca tendrá análisis. */
+  withoutAnalysis?: boolean
 }
 
 export interface ClinicalComment {

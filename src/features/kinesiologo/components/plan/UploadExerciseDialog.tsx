@@ -43,7 +43,7 @@ interface UploadExerciseDialogProps {
 const optionBase =
   'flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border bg-white p-3 text-left transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600'
 
-/** Formulario "Subir nuevo ejercicio" desde un video (el ejercicio será solo de demostración: sin cámara). */
+/** Formulario "Subir nuevo ejercicio" desde un video (el ejercicio no tendrá análisis automático). */
 export function UploadExerciseDialog({ open, onClose, patientId, patientName, consent, onUploaded }: UploadExerciseDialogProps) {
   const queryClient = useQueryClient()
   const formId = useId()
@@ -147,8 +147,8 @@ export function UploadExerciseDialog({ open, onClose, patientId, patientName, co
     >
       <form ref={formRef} id={formId} onSubmit={onSubmit} noValidate aria-label="Subir nuevo ejercicio" className="flex flex-col gap-5">
         <Alert tone="info">
-          Este ejercicio será <strong>solo de demostración</strong>: el paciente ve tu video, pero no se usa su cámara ni se evalúa el
-          movimiento. Solo lo verás tú{draft.visibility === 'privado' ? ` y ${first}` : ' (y los pacientes a quienes se lo indiques)'}.
+          Este ejercicio <strong>no tendrá análisis automático</strong>: el paciente ve tu video y, al hacerlo, la cámara solo graba un
+          respaldo para que lo revises, sin medir el movimiento. Solo lo verás tú{draft.visibility === 'privado' ? ` y ${first}` : ' (y los pacientes a quienes se lo indiques)'}.
         </Alert>
 
         <div>
